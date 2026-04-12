@@ -6,11 +6,14 @@ void main() {
   const c = TimestampConverter();
   test('Timestamp -> DateTime', () {
     final ts = Timestamp.fromMillisecondsSinceEpoch(1700000000000);
-    expect(c.fromJson(ts), DateTime.fromMillisecondsSinceEpoch(1700000000000));
+    final result = c.fromJson(ts)!;
+    expect(result.isUtc, true);
+    expect(result.millisecondsSinceEpoch, 1700000000000);
   });
   test('DateTime -> Timestamp', () {
-    final dt = DateTime.fromMillisecondsSinceEpoch(1700000000000);
-    expect(c.toJson(dt), Timestamp.fromMillisecondsSinceEpoch(1700000000000));
+    final dt = DateTime.utc(2023, 11, 14, 17, 13, 20);
+    final ts = c.toJson(dt)!;
+    expect(ts.millisecondsSinceEpoch, dt.millisecondsSinceEpoch);
   });
   test('null roundtrip', () {
     expect(c.fromJson(null), isNull);
