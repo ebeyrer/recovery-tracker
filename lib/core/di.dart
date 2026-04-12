@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
 
 import '../repositories/auth_repository.dart';
+import '../repositories/entries_repository.dart';
 import '../repositories/user_repository.dart';
 
 final getIt = GetIt.instance;
@@ -16,5 +17,8 @@ void registerInfra() {
   );
   getIt.registerLazySingleton<UserRepository>(
     () => UserRepository(firestore: getIt()),
+  );
+  getIt.registerLazySingleton<EntriesRepository>(
+    () => EntriesRepository(firestore: getIt()),
   );
 }
