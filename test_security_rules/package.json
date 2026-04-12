@@ -1,0 +1,11 @@
+{
+  "name": "recovery-tracker-rules",
+  "private": true,
+  "scripts": { "test": "firebase emulators:exec --only firestore --project demo-recovery 'mocha rules.test.js --timeout 10000'" },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase-tools": "^13.10.0",
+    "firebase": "^10.12.0",
+    "mocha": "^10.4.0"
+  }
+}
