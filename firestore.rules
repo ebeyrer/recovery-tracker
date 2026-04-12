@@ -1,6 +1,71 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    match /{document=**} { allow read, write: if false; }
+
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    function validProfile(d) {
+      return d.keys().hasAll(['displayName','injuryStartDate','timezone','amCheckinTime','pmCheckinTime','notificationsEnabled','createdAt'])
+        && d.displayName is string
+        && d.injuryStartDate is timestamp
+        && d.timezone is string
+        && d.amCheckinTime is string
+        && d.pmCheckinTime is string
+        && d.notificationsEnabled is bool
+        && d.createdAt is timestamp;
+    }
+
+    function validPain(d) {
+      return d.timestamp is timestamp
+        && d.score is int && d.score >= 0 && d.score <= 10
+        && d.locations is list
+        && d.quality is string;
+    }
+
+    function validSymptom(d) {
+      return d.timestamp is timestamp
+        && d.symptoms is map;
+    }
+
+    function validCheckIn(d) {
+      return d.timestamp is timestamp
+        && d.period in ['AM','PM']
+        && d.dateLocal is string
+        && d.overallFeel is int && d.overallFeel >= 0 && d.overallFeel <= 10
+        && d.mood is int && d.mood >= 0 && d.mood <= 10;
+    }
+
+    function validActivity(d) {
+      return d.timestamp is timestamp
+        && d.activityType is string
+        && d.effectOnSymptoms in ['helped','neutral','worsened'];
+    }
+
+    match /users/{uid} {
+      allow read, create: if isOwner(uid) && validProfile(request.resource.data);
+      allow update: if isOwner(uid) && validProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+
+      match /painEntries/{id} {
+        allow read:           if isOwner(uid);
+        allow create:         if isOwner(uid) && validPain(request.resource.data);
+        allow update, delete: if false;
+      }
+      match /symptomLogs/{id} {
+        allow read:           if isOwner(uid);
+        allow create:         if isOwner(uid) && validSymptom(request.resource.data);
+        allow update, delete: if false;
+      }
+      match /checkIns/{id} {
+        allow read:           if isOwner(uid);
+        allow create:         if isOwner(uid) && validCheckIn(request.resource.data);
+        allow update, delete: if false;
+      }
+      match /activities/{id} {
+        allow read:           if isOwner(uid);
+        allow create:         if isOwner(uid) && validActivity(request.resource.data);
+        allow update, delete: if false;
+      }
+    }
   }
 }
