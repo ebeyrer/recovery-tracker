@@ -11,3 +11,5 @@ ios/Flutter/Flutter.framework
 ios/Flutter/Flutter.podspec
 node_modules/
 test_security_rules/node_modules/
+coverage/
+**/firestore-debug.log
