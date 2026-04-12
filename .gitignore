@@ -1,0 +1,13 @@
+.superpowers/
+.dart_tool/
+build/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+*.g.dart
+*.freezed.dart
