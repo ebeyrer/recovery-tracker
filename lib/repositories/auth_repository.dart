@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart' as apple_pkg;
 
@@ -28,15 +32,14 @@ class RealAppleSignInPort implements AppleSignInPort {
   }
 }
 
-// PLACEHOLDER — replaced by real Random.secure + crypto.sha256 in Phase 12 (Task 12.0)
 String _randomNonce() {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  final r = DateTime.now().microsecondsSinceEpoch;
-  return List.generate(32, (i) => chars[(r >> i) & 0x3f % chars.length]).join();
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
+  final r = Random.secure();
+  return List.generate(32, (_) => chars[r.nextInt(chars.length)]).join();
 }
 
-// PLACEHOLDER — replaced in Phase 12
-String _sha256(String s) => s;
+String _sha256(String input) =>
+    sha256.convert(utf8.encode(input)).toString();
 
 class AuthRepository {
   AuthRepository({required FirebaseAuth auth, required AppleSignInPort apple})
