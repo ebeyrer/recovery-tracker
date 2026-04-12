@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/result.dart';
 import '../../models/user_profile.dart';
 import '../../repositories/user_repository.dart';
 import 'setup_state.dart';

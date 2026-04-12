@@ -1,16 +1,52 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'core/di.dart';
 import 'core/theme.dart';
+import 'features/auth/auth_bloc.dart';
+import 'features/auth/auth_state.dart';
+import 'features/auth/setup_cubit.dart';
+import 'features/auth/setup_screen.dart';
+import 'features/auth/signin_screen.dart';
+import 'repositories/auth_repository.dart';
+import 'repositories/user_repository.dart';
 
 class RecoveryTrackerApp extends StatelessWidget {
   const RecoveryTrackerApp({super.key});
-
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Recovery Tracker',
-      theme: buildTheme(),
-      home: const Scaffold(body: Center(child: Text('Recovery Tracker'))),
+    return BlocProvider(
+      create: (_) => AuthBloc(auth: getIt<AuthRepository>(), users: getIt<UserRepository>()),
+      child: MaterialApp(
+        title: 'Recovery Tracker',
+        theme: buildTheme(),
+        home: const _AuthGate(),
+      ),
     );
   }
+}
+
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) => switch (state) {
+        AuthInitial() || AuthLoading()  => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        AuthUnauthenticated()           => const SignInScreen(),
+        AuthNeedsSetup(uid: final uid)  => BlocProvider(
+            create: (_) => SetupCubit(users: getIt<UserRepository>(), uid: uid),
+            child: const SetupScreen(),
+          ),
+        AuthAuthenticated()             => const _ShellPlaceholder(),
+      },
+    );
+  }
+}
+
+class _ShellPlaceholder extends StatelessWidget {
+  const _ShellPlaceholder();
+  @override
+  Widget build(BuildContext context) =>
+    const Scaffold(body: Center(child: Text('Today screen — Phase 5')));
 }
