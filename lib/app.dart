@@ -11,21 +11,28 @@ import 'features/auth/signin_screen.dart';
 import 'features/check_in/am_checkin_sheet.dart';
 import 'features/check_in/check_in_cubit.dart';
 import 'features/check_in/pm_checkin_sheet.dart';
+import 'features/export/export_cubit.dart';
+import 'features/export/export_screen.dart';
 import 'features/log_activity/log_activity_cubit.dart';
 import 'features/log_activity/log_activity_sheet.dart';
 import 'features/log_pain/log_pain_cubit.dart';
 import 'features/log_pain/log_pain_sheet.dart';
 import 'features/log_symptoms/log_symptoms_cubit.dart';
 import 'features/log_symptoms/log_symptoms_sheet.dart';
+import 'features/settings/settings_cubit.dart';
+import 'features/settings/settings_screen.dart';
 import 'features/today/today_bloc.dart';
 import 'features/today/today_event.dart';
 import 'features/today/today_screen.dart';
+import 'features/trends/trends_bloc.dart';
+import 'features/trends/trends_screen.dart';
 import 'core/formatters.dart';
 import 'models/enums.dart';
 import 'models/user_profile.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/entries_repository.dart';
 import 'repositories/notifications_repository.dart';
+import 'repositories/pdf_repository.dart';
 import 'repositories/user_repository.dart';
 
 class RecoveryTrackerApp extends StatelessWidget {
@@ -60,51 +67,92 @@ class _AuthGate extends StatelessWidget {
             child: const SetupScreen(),
           ),
         AuthAuthenticated(profile: final p) => _NotificationScheduler(
-            profile: p, uid: p.uid, child: _Shell(uid: p.uid),
+            profile: p, uid: p.uid, child: _Shell(profile: p),
           ),
       },
     );
   }
 }
 
-class _Shell extends StatelessWidget {
-  final String uid;
-  const _Shell({required this.uid});
+class _Shell extends StatefulWidget {
+  final UserProfile profile;
+  const _Shell({required this.profile});
+  @override
+  State<_Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<_Shell> {
+  int _index = 0;
 
   void _openSheet(BuildContext context, Widget Function(BuildContext) builder) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: builder,
-    ).whenComplete(() {
-      context.read<TodayBloc>().add(const TodayRefresh());
-    });
+    ).whenComplete(() => context.read<TodayBloc>().add(const TodayRefresh()));
   }
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => TodayBloc(
-      uid: uid, users: getIt<UserRepository>(), entries: getIt<EntriesRepository>(),
-    ),
-    child: Builder(builder: (context) => TodayScreen(
-      onStartCheckin: (period) => _openSheet(context, (_) => BlocProvider(
-        create: (_) => CheckInCubit(uid: uid, entries: getIt<EntriesRepository>(), period: period),
-        child: period == CheckInPeriod.am ? const AmCheckinSheet() : const PmCheckinSheet(),
-      )),
-      onLogPain: () => _openSheet(context, (_) => BlocProvider(
-        create: (_) => LogPainCubit(uid: uid, entries: getIt<EntriesRepository>()),
-        child: const LogPainSheet(),
-      )),
-      onLogSymptoms: () => _openSheet(context, (_) => BlocProvider(
-        create: (_) => LogSymptomsCubit(uid: uid, entries: getIt<EntriesRepository>()),
-        child: const LogSymptomsSheet(),
-      )),
-      onLogActivity: () => _openSheet(context, (_) => BlocProvider(
-        create: (_) => LogActivityCubit(uid: uid, entries: getIt<EntriesRepository>()),
-        child: const LogActivitySheet(),
-      )),
-    )),
-  );
+  Widget build(BuildContext context) {
+    final uid = widget.profile.uid;
+    final pages = [
+      MultiBlocProvider(providers: [
+        BlocProvider(create: (_) => TodayBloc(uid: uid, users: getIt<UserRepository>(), entries: getIt<EntriesRepository>())),
+      ], child: Builder(builder: (context) => TodayScreen(
+        onStartCheckin: (period) => _openSheet(context, (_) => BlocProvider(
+          create: (_) => CheckInCubit(uid: uid, entries: getIt<EntriesRepository>(), period: period),
+          child: period == CheckInPeriod.am ? const AmCheckinSheet() : const PmCheckinSheet(),
+        )),
+        onLogPain: () => _openSheet(context, (_) => BlocProvider(
+          create: (_) => LogPainCubit(uid: uid, entries: getIt<EntriesRepository>()),
+          child: const LogPainSheet(),
+        )),
+        onLogSymptoms: () => _openSheet(context, (_) => BlocProvider(
+          create: (_) => LogSymptomsCubit(uid: uid, entries: getIt<EntriesRepository>()),
+          child: const LogSymptomsSheet(),
+        )),
+        onLogActivity: () => _openSheet(context, (_) => BlocProvider(
+          create: (_) => LogActivityCubit(uid: uid, entries: getIt<EntriesRepository>()),
+          child: const LogActivitySheet(),
+        )),
+      ))),
+      BlocProvider(
+        create: (_) => TrendsBloc(uid: uid, entries: getIt<EntriesRepository>()),
+        child: const TrendsScreen(),
+      ),
+      BlocProvider(
+        create: (_) => ExportCubit(
+          uid: uid, users: getIt<UserRepository>(),
+          entries: getIt<EntriesRepository>(), pdf: getIt<PdfRepository>(),
+        ),
+        child: const ExportScreen(),
+      ),
+    ];
+    return Scaffold(
+      body: IndexedStack(index: _index, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.today),     label: 'Today'),
+          NavigationDestination(icon: Icon(Icons.show_chart), label: 'Trends'),
+          NavigationDestination(icon: Icon(Icons.picture_as_pdf), label: 'Export'),
+        ],
+      ),
+      floatingActionButton: _index == 0 ? FloatingActionButton(
+        child: const Icon(Icons.settings),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlocProvider(
+          create: (_) => SettingsCubit(
+            profile: widget.profile,
+            users: getIt<UserRepository>(),
+            auth: getIt<AuthRepository>(),
+            notifications: getIt<NotificationsRepository>(),
+          ),
+          child: const SettingsScreen(),
+        ))),
+      ) : null,
+    );
+  }
 }
 
 class _NotificationScheduler extends StatefulWidget {
