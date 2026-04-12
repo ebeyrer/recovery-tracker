@@ -1,13 +1,20 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../models/user_profile.dart';
+import '../../repositories/notifications_repository.dart';
 import '../../repositories/user_repository.dart';
 import 'setup_state.dart';
 
 class SetupCubit extends Cubit<SetupState> {
-  SetupCubit({required UserRepository users, required this.uid})
-      : _users = users, super(SetupState(timezone: DateTime.now().timeZoneName));
+  SetupCubit({
+    required UserRepository users,
+    required this.uid,
+    required NotificationsRepository notifications,
+  })  : _users = users,
+        _notif = notifications,
+        super(SetupState(timezone: DateTime.now().timeZoneName));
   final UserRepository _users;
+  final NotificationsRepository _notif;
   final String uid;
 
   void setDisplayName(String v) => emit(state.copyWith(displayName: v));
@@ -31,6 +38,11 @@ class SetupCubit extends Cubit<SetupState> {
     );
     final res = await _users.createProfile(profile);
     if (res.isOk) {
+      // best-effort permission request — failure here is fine
+      // ignore: unawaited_futures
+      Future(() async {
+        try { await _notif.requestPermission(); } catch (_) {}
+      });
       emit(state.copyWith(submitting: false, done: true));
     } else {
       emit(state.copyWith(submitting: false, errorMessage: res.failureOrNull!.message));

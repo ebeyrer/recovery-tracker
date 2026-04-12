@@ -20,9 +20,12 @@ import 'features/log_symptoms/log_symptoms_sheet.dart';
 import 'features/today/today_bloc.dart';
 import 'features/today/today_event.dart';
 import 'features/today/today_screen.dart';
+import 'core/formatters.dart';
 import 'models/enums.dart';
+import 'models/user_profile.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/entries_repository.dart';
+import 'repositories/notifications_repository.dart';
 import 'repositories/user_repository.dart';
 
 class RecoveryTrackerApp extends StatelessWidget {
@@ -49,10 +52,16 @@ class _AuthGate extends StatelessWidget {
         AuthInitial() || AuthLoading()  => const Scaffold(body: Center(child: CircularProgressIndicator())),
         AuthUnauthenticated()           => const SignInScreen(),
         AuthNeedsSetup(uid: final uid)  => BlocProvider(
-            create: (_) => SetupCubit(users: getIt<UserRepository>(), uid: uid),
+            create: (_) => SetupCubit(
+              users: getIt<UserRepository>(),
+              uid: uid,
+              notifications: getIt<NotificationsRepository>(),
+            ),
             child: const SetupScreen(),
           ),
-        AuthAuthenticated(profile: final p) => _Shell(uid: p.uid),
+        AuthAuthenticated(profile: final p) => _NotificationScheduler(
+            profile: p, uid: p.uid, child: _Shell(uid: p.uid),
+          ),
       },
     );
   }
@@ -96,4 +105,47 @@ class _Shell extends StatelessWidget {
       )),
     )),
   );
+}
+
+class _NotificationScheduler extends StatefulWidget {
+  final UserProfile profile;
+  final String uid;
+  final Widget child;
+  const _NotificationScheduler({required this.profile, required this.uid, required this.child});
+
+  @override
+  State<_NotificationScheduler> createState() => _NotificationSchedulerState();
+}
+
+class _NotificationSchedulerState extends State<_NotificationScheduler> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _reschedule();
+  }
+  @override
+  void dispose() { WidgetsBinding.instance.removeObserver(this); super.dispose(); }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reschedule();
+  }
+
+  Future<void> _reschedule() async {
+    final notif = getIt<NotificationsRepository>();
+    if (!widget.profile.notificationsEnabled) { await notif.cancelAll(); return; }
+    await notif.scheduleDailyCheckIns(
+      amTime: widget.profile.amCheckinTime,
+      pmTime: widget.profile.pmCheckinTime,
+      timezone: widget.profile.timezone,
+    );
+    final entries = getIt<EntriesRepository>();
+    final today = localDateString(DateTime.now());
+    final am = await entries.getCheckIn(widget.uid, today, CheckInPeriod.am);
+    if (am.valueOrNull != null) await notif.cancelTodayAm();
+    final pm = await entries.getCheckIn(widget.uid, today, CheckInPeriod.pm);
+    if (pm.valueOrNull != null) await notif.cancelTodayPm();
+  }
+
+  @override Widget build(BuildContext context) => widget.child;
 }

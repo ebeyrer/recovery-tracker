@@ -6,9 +6,14 @@ import 'package:recovery_tracker/core/result.dart';
 import 'package:recovery_tracker/features/auth/setup_cubit.dart';
 import 'package:recovery_tracker/features/auth/setup_state.dart';
 import 'package:recovery_tracker/models/user_profile.dart';
+import 'package:recovery_tracker/repositories/notifications_repository.dart';
 import 'package:recovery_tracker/repositories/user_repository.dart';
 
 class _MockUsers extends Mock implements UserRepository {}
+
+class _MockNotif extends Mock implements NotificationsRepository {
+  @override Future<bool> requestPermission() async => true;
+}
 
 void main() {
   late _MockUsers users;
@@ -23,7 +28,7 @@ void main() {
     'submit creates profile and emits done',
     build: () {
       when(() => users.createProfile(any())).thenAnswer((_) async => const Ok(null));
-      return SetupCubit(users: users, uid: 'u1');
+      return SetupCubit(users: users, uid: 'u1', notifications: _MockNotif());
     },
     act: (c) async {
       c.setDisplayName('Evan');
@@ -43,7 +48,7 @@ void main() {
     build: () {
       when(() => users.createProfile(any())).thenAnswer((_) async =>
           const Err(NetworkFailure('offline')));
-      return SetupCubit(users: users, uid: 'u1');
+      return SetupCubit(users: users, uid: 'u1', notifications: _MockNotif());
     },
     seed: () => const SetupState(displayName: 'Evan', injuryDate: null, timezone: 'UTC',
                                  amCheckinTime: '08:00', pmCheckinTime: '21:00'),
