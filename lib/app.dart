@@ -8,7 +8,10 @@ import 'features/auth/auth_state.dart';
 import 'features/auth/setup_cubit.dart';
 import 'features/auth/setup_screen.dart';
 import 'features/auth/signin_screen.dart';
+import 'features/today/today_bloc.dart';
+import 'features/today/today_screen.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/entries_repository.dart';
 import 'repositories/user_repository.dart';
 
 class RecoveryTrackerApp extends StatelessWidget {
@@ -38,15 +41,25 @@ class _AuthGate extends StatelessWidget {
             create: (_) => SetupCubit(users: getIt<UserRepository>(), uid: uid),
             child: const SetupScreen(),
           ),
-        AuthAuthenticated()             => const _ShellPlaceholder(),
+        AuthAuthenticated(profile: final p) => _Shell(uid: p.uid),
       },
     );
   }
 }
 
-class _ShellPlaceholder extends StatelessWidget {
-  const _ShellPlaceholder();
+class _Shell extends StatelessWidget {
+  final String uid;
+  const _Shell({required this.uid});
   @override
-  Widget build(BuildContext context) =>
-    const Scaffold(body: Center(child: Text('Today screen — Phase 5')));
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => TodayBloc(
+      uid: uid, users: getIt<UserRepository>(), entries: getIt<EntriesRepository>(),
+    ),
+    child: TodayScreen(
+      onStartCheckin: (p) {/* wired in Phase 6 */},
+      onLogPain: () {/* wired in Phase 6 */},
+      onLogSymptoms: () {/* wired in Phase 6 */},
+      onLogActivity: () {/* wired in Phase 6 */},
+    ),
+  );
 }
