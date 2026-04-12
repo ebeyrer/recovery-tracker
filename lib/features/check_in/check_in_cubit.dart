@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/failures.dart';
 import '../../core/formatters.dart';
-import '../../core/result.dart';
 import '../../models/check_in.dart';
 import '../../models/enums.dart';
 import '../../repositories/entries_repository.dart';
