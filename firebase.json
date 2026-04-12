@@ -1,0 +1,32 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "emulators": {
+    "auth":      { "port": 9099 },
+    "firestore": { "port": 8080 },
+    "ui":        { "enabled": true, "port": 4000 },
+    "singleProjectMode": true
+  },
+  "flutter": {
+    "platforms": {
+      "ios": {
+        "default": {
+          "projectId": "recovery-tracker-prod",
+          "appId": "1:463073357237:ios:6051cc8484ac5daab8bdfc",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      }
+    },
+    "dart": {
+      "lib/firebase_options.dart": {
+        "projectId": "recovery-tracker-prod",
+        "configurations": {
+          "ios": "1:463073357237:ios:6051cc8484ac5daab8bdfc"
+        }
+      }
+    }
+  }
+}}
