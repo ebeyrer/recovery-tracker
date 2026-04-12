@@ -45,5 +45,7 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSUserNotificationsUsageDescription</key>
+	<string>Recovery Tracker reminds you to log your morning and evening check-ins.</string>
 </dict>
 </plist>
