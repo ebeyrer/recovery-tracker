@@ -5,6 +5,7 @@ import 'package:get_it/get_it.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/entries_repository.dart';
 import '../repositories/notifications_repository.dart';
+import '../repositories/pdf_repository.dart';
 import '../repositories/user_repository.dart';
 
 final getIt = GetIt.instance;
@@ -26,4 +27,5 @@ void registerInfra() {
   getIt.registerLazySingleton<NotificationsRepository>(
     () => NotificationsRepository(port: getIt()),
   );
+  getIt.registerLazySingleton<PdfRepository>(() => PdfRepository());
 }
