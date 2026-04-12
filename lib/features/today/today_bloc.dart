@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/formatters.dart';
-import '../../core/result.dart';
 import '../../models/enums.dart';
 import '../../repositories/entries_repository.dart';
 import '../../repositories/user_repository.dart';
@@ -38,8 +37,11 @@ class TodayBloc extends Bloc<TodayEvent, TodayState> {
 
     CheckInPeriod? hero;
     final pmHour = int.parse(profile.pmCheckinTime.split(':')[0]);
-    if (!amDone && now.hour < pmHour) hero = CheckInPeriod.am;
-    else if (!pmDone) hero = CheckInPeriod.pm;
+    if (!amDone && now.hour < pmHour) {
+      hero = CheckInPeriod.am;
+    } else if (!pmDone) {
+      hero = CheckInPeriod.pm;
+    }
 
     emit(TodayLoaded(
       profile: profile,

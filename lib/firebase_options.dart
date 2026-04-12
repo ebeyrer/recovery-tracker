@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -59,5 +56,15 @@ class DefaultFirebaseOptions {
     projectId: 'recovery-tracker-prod',
     storageBucket: 'recovery-tracker-prod.firebasestorage.app',
     iosBundleId: 'dev.beyrer.recoveryTracker',
+  );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyCaVoPtZvfe3Z-X9yeR0MBvbzJp4FjRMXA',
+    appId: '1:463073357237:web:22528599bca06eaab8bdfc',
+    messagingSenderId: '463073357237',
+    projectId: 'recovery-tracker-prod',
+    authDomain: 'recovery-tracker-prod.firebaseapp.com',
+    storageBucket: 'recovery-tracker-prod.firebasestorage.app',
+    measurementId: 'G-X4452SRCCF',
   );
 }
