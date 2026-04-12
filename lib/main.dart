@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/di.dart';
 import 'firebase_options.dart';
 
 const bool useEmulator = bool.fromEnvironment('USE_EMULATOR', defaultValue: kDebugMode);
@@ -18,5 +19,6 @@ Future<void> main() async {
     FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
   }
 
+  registerInfra();
   runApp(const RecoveryTrackerApp());
 }
