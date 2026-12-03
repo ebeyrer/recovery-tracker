@@ -2,9 +2,9 @@ name: ci
 on: [push, pull_request]
 jobs:
   flutter:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.22.2'
@@ -15,8 +15,8 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: '20' }
       - run: npm ci
         working-directory: test_security_rules

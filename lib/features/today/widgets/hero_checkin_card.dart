@@ -10,10 +10,10 @@ class HeroCheckinCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (period == null) {
-      return Card(
+      return const Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(children: const [
+          padding: EdgeInsets.all(20),
+          child: Row(children: [
             Icon(Icons.check_circle, color: Colors.green, size: 28),
             SizedBox(width: 12),
             Expanded(

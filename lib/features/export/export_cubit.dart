@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/result.dart';
 import '../../repositories/entries_repository.dart';
 import '../../repositories/pdf_repository.dart';
 import '../../repositories/user_repository.dart';
