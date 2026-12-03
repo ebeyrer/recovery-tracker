@@ -26,3 +26,9 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+analyzer:
+  errors:
+    # freezed puts @JsonKey on factory constructor parameters. This is the
+    # documented pattern, so this warning is a false positive here.
+    invalid_annotation_target: ignore

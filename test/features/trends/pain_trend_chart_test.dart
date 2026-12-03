@@ -6,7 +6,7 @@ import 'package:recovery_tracker/models/pain_entry.dart';
 
 void main() {
   testWidgets('renders empty state when no entries', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PainTrendChart(entries: const [], days: 14))));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: PainTrendChart(entries: [], days: 14))));
     expect(find.text('No pain entries yet'), findsOneWidget);
   });
 

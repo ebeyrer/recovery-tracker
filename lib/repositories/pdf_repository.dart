@@ -8,7 +8,6 @@ import '../core/constants.dart';
 import '../core/formatters.dart';
 import '../models/activity_entry.dart';
 import '../models/check_in.dart';
-import '../models/enums.dart';
 import '../models/pain_entry.dart';
 import '../models/symptom_log.dart';
 import '../models/user_profile.dart';
@@ -119,9 +118,9 @@ class PdfRepository {
         for (final s in rows) pw.Container(
           margin: const pw.EdgeInsets.only(bottom: 4),
           child: pw.Text(
-            '${df.format(s.timestamp.toLocal())} ${tf.format(s.timestamp.toLocal())} — ' +
-            s.symptoms.entries.map((e) => '${symptomLabels[e.key]}: ${e.value}').join(', ') +
-            (s.notes != null ? ' — ${s.notes}' : ''),
+            '${df.format(s.timestamp.toLocal())} ${tf.format(s.timestamp.toLocal())} — '
+            '${s.symptoms.entries.map((e) => '${symptomLabels[e.key]}: ${e.value}').join(', ')}'
+            '${s.notes != null ? ' — ${s.notes}' : ''}',
             style: const pw.TextStyle(fontSize: 9),
           ),
         ),

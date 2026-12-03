@@ -17,10 +17,10 @@ void main() {
   late _MockEntries entries;
   setUp(() {
     entries = _MockEntries();
-    when(() => entries.listPainSince(any(), any())).thenAnswer((_) async => Ok(<PainEntry>[]));
-    when(() => entries.listSymptomsSince(any(), any())).thenAnswer((_) async => Ok(<SymptomLog>[]));
-    when(() => entries.listCheckInsSince(any(), any())).thenAnswer((_) async => Ok(<CheckIn>[]));
-    when(() => entries.listActivitiesSince(any(), any())).thenAnswer((_) async => Ok(<ActivityEntry>[]));
+    when(() => entries.listPainSince(any(), any())).thenAnswer((_) async => const Ok(<PainEntry>[]));
+    when(() => entries.listSymptomsSince(any(), any())).thenAnswer((_) async => const Ok(<SymptomLog>[]));
+    when(() => entries.listCheckInsSince(any(), any())).thenAnswer((_) async => const Ok(<CheckIn>[]));
+    when(() => entries.listActivitiesSince(any(), any())).thenAnswer((_) async => const Ok(<ActivityEntry>[]));
   });
 
   blocTest<TrendsBloc, TrendsState>(
