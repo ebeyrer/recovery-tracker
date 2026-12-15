@@ -283,6 +283,27 @@ class SleepPainScatter extends StatelessWidget {
   }
 }
 
+/// -1 (less pain), 0 (no difference at one decimal) or 1 (more pain). Decided
+/// on the rounded value so the sign, color and label always agree.
+int _impactDirection(double d) {
+  final rounded = double.parse(d.toStringAsFixed(1));
+  return rounded == 0 ? 0 : rounded.sign.toInt();
+}
+
+Color _impactColor(BuildContext context, int dir) => switch (dir) {
+      > 0 => AppColors.bad,
+      < 0 => AppColors.good,
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
+    };
+
+/// Signed one-decimal label for a pain difference: "+0.6", "−0.2", or a
+/// neutral "0.0" when it rounds to zero (never "−0.0").
+String formatImpact(double d) => switch (_impactDirection(d)) {
+      > 0 => '+${d.abs().toStringAsFixed(1)}',
+      < 0 => '−${d.abs().toStringAsFixed(1)}',
+      _ => '0.0',
+    };
+
 /// Diverging bars: how much higher or lower pain was on days with each activity.
 class ActivityImpactList extends StatelessWidget {
   final List<ActivityImpact> impacts;
@@ -308,22 +329,25 @@ class ActivityImpactList extends StatelessWidget {
           Expanded(child: LayoutBuilder(builder: (context, c) {
             final half = c.maxWidth / 2;
             final w = (i.painDifference.abs() / maxAbs) * (half - 4);
-            final worse = i.painDifference > 0;
-            final color = worse ? AppColors.bad : AppColors.good;
+            final dir = _impactDirection(i.painDifference);
+            final color = _impactColor(context, dir);
+            // A neutral reading gets a small centered tick instead of a bar
+            // that would imply it leans one way.
+            final left = switch (dir) { > 0 => half + 1, < 0 => half - 1 - w, _ => half - 1.5 };
             return SizedBox(height: 22, child: Stack(children: [
               Positioned(left: half - 0.5, top: 0, bottom: 0, child: Container(width: 1, color: AppColors.outline)),
               Positioned(
-                left: worse ? half + 1 : half - 1 - w, top: 3, bottom: 3,
-                child: Container(width: w.clamp(3, half), decoration: BoxDecoration(
+                left: left, top: 3, bottom: 3,
+                child: Container(width: dir == 0 ? 3 : w.clamp(3, half), decoration: BoxDecoration(
                   color: color.withOpacity(0.85), borderRadius: BorderRadius.circular(6))),
               ),
             ]));
           })),
           SizedBox(width: 52, child: Text(
-            '${i.painDifference > 0 ? '+' : '−'}${i.painDifference.abs().toStringAsFixed(1)}',
+            formatImpact(i.painDifference),
             textAlign: TextAlign.right,
             style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700,
-              color: i.painDifference > 0 ? AppColors.bad : AppColors.good),
+              color: _impactColor(context, _impactDirection(i.painDifference))),
           )),
         ]),
       ),
