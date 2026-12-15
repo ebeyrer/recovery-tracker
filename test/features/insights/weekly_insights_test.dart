@@ -104,4 +104,27 @@ void main() {
     expect(correlationStrength(-0.2), 'weak');
     expect(correlationStrength(0.05), 'no clear');
   });
+
+  group('describeSleepPainLink scales the claim with r', () {
+    test('only moderate or strong negative links say sleep matters', () {
+      expect(describeSleepPainLink(-0.7, 20), startsWith('Sleep clearly matters for you'));
+      expect(describeSleepPainLink(-0.7, 20), contains('strong link'));
+      expect(describeSleepPainLink(-0.45, 20), startsWith('Sleep seems to matter for you'));
+      expect(describeSleepPainLink(-0.45, 20), contains('moderate link'));
+    });
+
+    test('a weak link is a hint, not a finding', () {
+      final s = describeSleepPainLink(-0.22, 28);
+      expect(s, isNot(contains('matter')));
+      expect(s, contains('the link is weak'));
+      expect(s, contains('28 days'));
+    });
+
+    test('positive and near-zero links', () {
+      expect(describeSleepPainLink(0.5, 10), contains('moderate link'));
+      expect(describeSleepPainLink(0.2, 10), contains('may be noise'));
+      expect(describeSleepPainLink(0.05, 10), contains('do not move together'));
+      expect(describeSleepPainLink(-0.1, 10), contains('do not move together'));
+    });
+  });
 }

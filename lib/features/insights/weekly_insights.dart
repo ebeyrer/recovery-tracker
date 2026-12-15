@@ -246,6 +246,35 @@ String correlationStrength(double r) {
 
 String _fmt(double v) => v.toStringAsFixed(1);
 
+/// One sentence on how sleep and same-day pain move together. The claim grows
+/// with the correlation: only a moderate or strong link says sleep "matters";
+/// a weak one is reported as a hint, so a noisy r of -0.2 is never sold as a
+/// finding.
+String describeSleepPainLink(double r, int days) {
+  final strength = correlationStrength(r);
+  if (r <= -0.6) {
+    return 'Sleep clearly matters for you: across $days days there is a $strength link between more sleep '
+        'and lower pain the same day.';
+  }
+  if (r <= -0.35) {
+    return 'Sleep seems to matter for you: across $days days there is a $strength link between more sleep '
+        'and lower pain the same day.';
+  }
+  if (r <= -0.15) {
+    return 'Across $days days, more sleep has gone with slightly lower pain, but the link is weak. '
+        'Keep logging to see if it holds.';
+  }
+  if (r >= 0.35) {
+    return 'Unusually, longer sleep has gone with higher pain across $days days ($strength link). '
+        'This can be a sign of rough nights after bad days.';
+  }
+  if (r >= 0.15) {
+    return 'Across $days days, longer sleep has gone with slightly higher pain, but the link is weak '
+        'and may be noise.';
+  }
+  return 'Across $days days, sleep length and pain do not move together in a clear way.';
+}
+
 /// Plain-language summary, written from templates. Hedged on purpose: these
 /// are patterns in self-reported data, not medical conclusions.
 List<String> writeWeeklySummary({
@@ -279,16 +308,7 @@ List<String> writeWeeklySummary({
   }
 
   if (sleepPainCorrelation != null && sleepPainPairs >= 5) {
-    final s = correlationStrength(sleepPainCorrelation);
-    if (sleepPainCorrelation <= -0.15) {
-      out.add('Sleep matters for you: across $sleepPainPairs days there is a $s link between more sleep '
-          'and lower pain the same day.');
-    } else if (sleepPainCorrelation >= 0.15) {
-      out.add('Unusually, longer sleep has gone with slightly higher pain across $sleepPainPairs days. '
-          'This can be a sign of rough nights after bad days.');
-    } else {
-      out.add('Across $sleepPainPairs days, sleep length and pain do not move together in a clear way.');
-    }
+    out.add(describeSleepPainLink(sleepPainCorrelation, sleepPainPairs));
   }
   if (sleep.change != null && sleep.change!.abs() >= 0.3) {
     out.add('You slept ${_fmt(sleep.change!.abs())} hours ${sleep.change! > 0 ? 'more' : 'less'} per night on average '
