@@ -32,6 +32,12 @@ ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(seedColor: AppColors.seed, brightness: Brightness.light)
       .copyWith(surface: Colors.white);
   final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  // ThemeData.textTheme carries no font sizes until Theme.of localizes it, and
+  // component themes (AppBar, NavigationBar, TabBar) use their styles as-is,
+  // so any style handed to them would fall back to 14px. Take the size from the
+  // typography geometry and layer the app's text theme on top.
+  TextStyle? sized(TextStyle? Function(TextTheme t) pick) =>
+      pick(base.typography.englishLike)?.merge(pick(base.textTheme));
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.background,
     textTheme: base.textTheme.copyWith(
@@ -45,10 +51,7 @@ ThemeData buildTheme() {
       foregroundColor: scheme.onSurface,
       elevation: 0,
       centerTitle: false,
-      // ThemeData.textTheme carries no font sizes until Theme.of localizes it,
-      // and AppBar uses titleTextStyle as-is, so take the size from the
-      // typography geometry or the title falls back to 14px.
-      titleTextStyle: base.typography.englishLike.titleLarge?.merge(base.textTheme.titleLarge).copyWith(
+      titleTextStyle: sized((t) => t.titleLarge)?.copyWith(
         fontWeight: FontWeight.w700, color: scheme.onSurface, letterSpacing: -0.2),
     ),
     cardTheme: const CardTheme(
@@ -67,14 +70,14 @@ ThemeData buildTheme() {
       indicatorColor: scheme.primaryContainer,
       elevation: 0,
       height: 68,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => base.textTheme.labelMedium?.copyWith(
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => sized((t) => t.labelMedium)?.copyWith(
         fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
         color: s.contains(WidgetState.selected) ? scheme.onSurface : scheme.onSurfaceVariant,
       )),
     ),
     tabBarTheme: TabBarTheme(
-      labelStyle: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-      unselectedLabelStyle: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
+      labelStyle: sized((t) => t.titleSmall)?.copyWith(fontWeight: FontWeight.w700),
+      unselectedLabelStyle: sized((t) => t.titleSmall)?.copyWith(fontWeight: FontWeight.w500),
       dividerColor: AppColors.outline,
       indicatorSize: TabBarIndicatorSize.label,
       labelColor: scheme.primary,
