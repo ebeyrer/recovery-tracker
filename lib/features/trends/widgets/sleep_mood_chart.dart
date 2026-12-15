@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
+
 import '../../../models/check_in.dart';
 import '../../../models/enums.dart';
 
@@ -32,19 +34,39 @@ class SleepMoodChart extends StatelessWidget {
     final moodSpots = [
       for (int i = 0; i < days; i++) if (moodByDay[i] != null) FlSpot(i.toDouble(), moodByDay[i]!.toDouble()),
     ];
-    return SizedBox(
-      height: 200,
+    Widget legend(Color c, String l) => Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 14, height: 4, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
+      const SizedBox(width: 6),
+      Text(l, style: Theme.of(context).textTheme.bodySmall),
+    ]);
+    final labelStyle = TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+     Wrap(spacing: 16, children: [legend(AppColors.sleep, 'Sleep quality'), legend(AppColors.mood, 'Mood')]),
+     const SizedBox(height: 12),
+     SizedBox(
+      height: 220,
       child: LineChart(LineChartData(
         minY: 0, maxY: 10, minX: 0, maxX: (days - 1).toDouble(),
-        gridData: const FlGridData(show: true),
-        titlesData: const FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        gridData: FlGridData(
+          drawVerticalLine: false, horizontalInterval: 2.5,
+          getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.outline, strokeWidth: 1),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(), rightTitles: const AxisTitles(), bottomTitles: const AxisTitles(),
+          leftTitles: AxisTitles(sideTitles: SideTitles(
+            showTitles: true, reservedSize: 28, interval: 5,
+            getTitlesWidget: (v, _) => Text(v.toInt().toString(), style: labelStyle),
+          )),
+        ),
         lineBarsData: [
-          LineChartBarData(spots: sleepSpots, color: Colors.indigo, barWidth: 2,
+          LineChartBarData(spots: sleepSpots, color: AppColors.sleep, barWidth: 2.5, isCurved: true, preventCurveOverShooting: true,
             dotData: const FlDotData(show: false)),
-          LineChartBarData(spots: moodSpots, color: Colors.amber, barWidth: 2,
+          LineChartBarData(spots: moodSpots, color: AppColors.mood, barWidth: 2.5, isCurved: true, preventCurveOverShooting: true,
             dotData: const FlDotData(show: false)),
         ],
       )),
-    );
+     ),
+    ]);
   }
 }

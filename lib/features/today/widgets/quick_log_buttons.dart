@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
+
 class QuickLogButtons extends StatelessWidget {
   final VoidCallback onPain;
   final VoidCallback onSymptoms;
@@ -7,26 +9,48 @@ class QuickLogButtons extends StatelessWidget {
   const QuickLogButtons({super.key, required this.onPain, required this.onSymptoms, required this.onActivity});
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(8),
-      child: Row(children: [
-        Expanded(child: _btn(context, 'Pain', const Color(0xFFFEE2E2), const Color(0xFF991B1B), onPain)),
-        const SizedBox(width: 6),
-        Expanded(child: _btn(context, 'Symptoms', const Color(0xFFFEF3C7), const Color(0xFF92400E), onSymptoms)),
-        const SizedBox(width: 6),
-        Expanded(child: _btn(context, 'Activity', const Color(0xFFDBEAFE), const Color(0xFF1E40AF), onActivity)),
-      ]),
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: _QuickLogTile(label: 'Pain', icon: Icons.healing_rounded,
+      bg: AppColors.painSoft, fg: AppColors.pain, onTap: onPain)),
+    const SizedBox(width: 10),
+    Expanded(child: _QuickLogTile(label: 'Symptoms', icon: Icons.psychology_alt_rounded,
+      bg: AppColors.moodSoft, fg: const Color(0xFFB35C00), onTap: onSymptoms)),
+    const SizedBox(width: 10),
+    Expanded(child: _QuickLogTile(label: 'Activity', icon: Icons.directions_walk_rounded,
+      bg: const Color(0xFFDBE4FF), fg: AppColors.seed, onTap: onActivity)),
+  ]);
+}
+
+class _QuickLogTile extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color bg;
+  final Color fg;
+  final VoidCallback onTap;
+  const _QuickLogTile({required this.label, required this.icon, required this.bg, required this.fg, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: AppColors.outline),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+        child: Column(children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: fg),
+          ),
+          const SizedBox(height: 10),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+      ),
     ),
   );
-
-  Widget _btn(BuildContext c, String label, Color bg, Color fg, VoidCallback onTap) =>
-    Material(color: bg, borderRadius: BorderRadius.circular(8),
-      child: InkWell(borderRadius: BorderRadius.circular(8), onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Center(child: Text(label, style: TextStyle(color: fg, fontWeight: FontWeight.w600))),
-        ),
-      ),
-    );
 }

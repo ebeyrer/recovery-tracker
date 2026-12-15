@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/theme.dart';
 
 import '../../models/enums.dart';
 import 'today_bloc.dart';
@@ -13,12 +16,16 @@ class TodayScreen extends StatefulWidget {
   final VoidCallback onLogPain;
   final VoidCallback onLogSymptoms;
   final VoidCallback onLogActivity;
+  final VoidCallback? onOpenSettings;
+  final VoidCallback? onOpenInsights;
   const TodayScreen({
     super.key,
     required this.onStartCheckin,
     required this.onLogPain,
     required this.onLogSymptoms,
     required this.onLogActivity,
+    this.onOpenSettings,
+    this.onOpenInsights,
   });
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -54,25 +61,49 @@ class _Loaded extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final greet = _greeting(DateTime.now().hour);
+    final t = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final now = DateTime.now();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        Text('$greet, ${state.profile.displayName}', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        Text('Day ${state.dayOfRecovery} of recovery',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 16),
-        HeroCheckinCard(
-          period: state.heroPeriod,
-          onStart: () { if (state.heroPeriod != null) parent.onStartCheckin(state.heroPeriod!); },
-        ),
-        const SizedBox(height: 12),
-        QuickLogButtons(
-          onPain: parent.onLogPain,
-          onSymptoms: parent.onLogSymptoms,
-          onActivity: parent.onLogActivity,
-        ),
+        Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(DateFormat('EEEE, MMMM d').format(now).toUpperCase(),
+                  style: t.labelMedium?.copyWith(color: muted, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text('${_greeting(now.hour)}, ${state.profile.displayName}', style: t.headlineSmall),
+              ])),
+              if (parent.onOpenSettings != null) IconButton.filledTonal(
+                tooltip: 'Settings',
+                onPressed: parent.onOpenSettings,
+                icon: const Icon(Icons.tune_rounded),
+              ),
+            ]),
+            const SizedBox(height: 20),
+            _RecoveryBanner(state: state),
+            const SizedBox(height: 16),
+            HeroCheckinCard(
+              period: state.heroPeriod,
+              onStart: () { if (state.heroPeriod != null) parent.onStartCheckin(state.heroPeriod!); },
+            ),
+            const SizedBox(height: 24),
+            Text('Quick log', style: t.titleMedium),
+            const SizedBox(height: 10),
+            QuickLogButtons(
+              onPain: parent.onLogPain,
+              onSymptoms: parent.onLogSymptoms,
+              onActivity: parent.onLogActivity,
+            ),
+            if (parent.onOpenInsights != null) ...[
+              const SizedBox(height: 24),
+              _InsightsTeaser(onTap: parent.onOpenInsights!),
+            ],
+          ]),
+        )),
       ],
     );
   }
@@ -81,5 +112,95 @@ class _Loaded extends StatelessWidget {
     if (h < 12) return 'Good morning';
     if (h < 18) return 'Good afternoon';
     return 'Good evening';
+  }
+}
+
+class _RecoveryBanner extends StatelessWidget {
+  final TodayLoaded state;
+  const _RecoveryBanner({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final onHero = Colors.white.withOpacity(0.85);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('RECOVERY', style: TextStyle(color: onHero, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+          const SizedBox(height: 4),
+          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            const Text('Day ', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600)),
+            Text('${state.dayOfRecovery}', style: const TextStyle(
+              color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.5, height: 1.1)),
+          ]),
+          const SizedBox(height: 2),
+          Text('Since ${DateFormat.yMMMd().format(state.profile.injuryStartDate)}', style: TextStyle(color: onHero)),
+        ])),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          _CheckChip(label: 'AM', done: state.amDone),
+          const SizedBox(height: 8),
+          _CheckChip(label: 'PM', done: state.pmDone),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _CheckChip extends StatelessWidget {
+  final String label;
+  final bool done;
+  const _CheckChip({required this.label, required this.done});
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: done ? Colors.white : Colors.white.withOpacity(0.14),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: Colors.white.withOpacity(0.5)),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+        size: 16, color: done ? AppColors.good : Colors.white),
+      const SizedBox(width: 6),
+      Text('$label check-in', style: TextStyle(
+        fontSize: 12, fontWeight: FontWeight.w700, color: done ? const Color(0xFF212529) : Colors.white)),
+    ]),
+  );
+}
+
+class _InsightsTeaser extends StatelessWidget {
+  final VoidCallback onTap;
+  const _InsightsTeaser({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: AppColors.sleepSoft, borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.auto_awesome_rounded, color: AppColors.sleep),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Your weekly insights', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text('Trends, sleep vs pain, and what helps, written on this device.',
+                style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ])),
+            const Icon(Icons.chevron_right_rounded),
+          ]),
+        ),
+      ),
+    );
   }
 }
