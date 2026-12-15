@@ -45,7 +45,10 @@ ThemeData buildTheme() {
       foregroundColor: scheme.onSurface,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(
+      // ThemeData.textTheme carries no font sizes until Theme.of localizes it,
+      // and AppBar uses titleTextStyle as-is, so take the size from the
+      // typography geometry or the title falls back to 14px.
+      titleTextStyle: base.typography.englishLike.titleLarge?.merge(base.textTheme.titleLarge).copyWith(
         fontWeight: FontWeight.w700, color: scheme.onSurface, letterSpacing: -0.2),
     ),
     cardTheme: const CardTheme(
