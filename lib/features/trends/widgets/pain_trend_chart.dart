@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
+
 import '../../../models/pain_entry.dart';
 
 class PainTrendChart extends StatelessWidget {
@@ -31,18 +33,36 @@ class PainTrendChart extends StatelessWidget {
         spots.add(FlSpot(i.toDouble(), avg));
       }
     }
+    final labelStyle = TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant);
     return SizedBox(
-      height: 200,
+      height: 240,
       child: LineChart(LineChartData(
         minY: 0, maxY: 10, minX: 0, maxX: (days - 1).toDouble(),
-        gridData: const FlGridData(show: true),
-        titlesData: const FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        gridData: FlGridData(
+          drawVerticalLine: false, horizontalInterval: 2.5,
+          getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.outline, strokeWidth: 1),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(), rightTitles: const AxisTitles(), bottomTitles: const AxisTitles(),
+          leftTitles: AxisTitles(sideTitles: SideTitles(
+            showTitles: true, reservedSize: 28, interval: 5,
+            getTitlesWidget: (v, _) => Text(v.toInt().toString(), style: labelStyle),
+          )),
+        ),
         lineBarsData: [
           LineChartBarData(
             spots: spots,
-            color: Colors.red,
-            barWidth: 2,
+            isCurved: true,
+            curveSmoothness: 0.2,
+            preventCurveOverShooting: true,
+            color: AppColors.pain,
+            barWidth: 3,
             dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(show: true, gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [AppColors.pain.withOpacity(0.25), AppColors.pain.withOpacity(0.0)],
+            )),
           ),
         ],
       )),

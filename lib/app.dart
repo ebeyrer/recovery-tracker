@@ -13,6 +13,8 @@ import 'features/check_in/check_in_cubit.dart';
 import 'features/check_in/pm_checkin_sheet.dart';
 import 'features/export/export_cubit.dart';
 import 'features/export/export_screen.dart';
+import 'features/insights/insights_cubit.dart';
+import 'features/insights/insights_screen.dart';
 import 'features/log_activity/log_activity_cubit.dart';
 import 'features/log_activity/log_activity_sheet.dart';
 import 'features/log_pain/log_pain_cubit.dart';
@@ -43,6 +45,7 @@ class RecoveryTrackerApp extends StatelessWidget {
       create: (_) => AuthBloc(auth: getIt<AuthRepository>(), users: getIt<UserRepository>()),
       child: MaterialApp(
         title: 'Recovery Tracker',
+        debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         home: const _AuthGate(),
       ),
@@ -92,6 +95,18 @@ class _ShellState extends State<_Shell> {
     ).whenComplete(() => context.read<TodayBloc>().add(const TodayRefresh()));
   }
 
+  void _openSettings(BuildContext context) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => BlocProvider(
+      create: (_) => SettingsCubit(
+        profile: widget.profile,
+        users: getIt<UserRepository>(),
+        auth: getIt<AuthRepository>(),
+        notifications: getIt<NotificationsRepository>(),
+      ),
+      child: const SettingsScreen(),
+    )));
+  }
+
   @override
   Widget build(BuildContext context) {
     final uid = widget.profile.uid;
@@ -115,10 +130,16 @@ class _ShellState extends State<_Shell> {
           create: (_) => LogActivityCubit(uid: uid, entries: getIt<EntriesRepository>()),
           child: const LogActivitySheet(),
         )),
+        onOpenSettings: () => _openSettings(context),
+        onOpenInsights: () => setState(() => _index = 2),
       ))),
       BlocProvider(
         create: (_) => TrendsBloc(uid: uid, entries: getIt<EntriesRepository>()),
         child: const TrendsScreen(),
+      ),
+      BlocProvider(
+        create: (_) => InsightsCubit(uid: uid, entries: getIt<EntriesRepository>()),
+        child: const InsightsScreen(),
       ),
       BlocProvider(
         create: (_) => ExportCubit(
@@ -134,23 +155,12 @@ class _ShellState extends State<_Shell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.today),     label: 'Today'),
+          NavigationDestination(icon: Icon(Icons.today_outlined), selectedIcon: Icon(Icons.today), label: 'Today'),
           NavigationDestination(icon: Icon(Icons.show_chart), label: 'Trends'),
-          NavigationDestination(icon: Icon(Icons.picture_as_pdf), label: 'Export'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Insights'),
+          NavigationDestination(icon: Icon(Icons.picture_as_pdf_outlined), selectedIcon: Icon(Icons.picture_as_pdf), label: 'Export'),
         ],
       ),
-      floatingActionButton: _index == 0 ? FloatingActionButton(
-        child: const Icon(Icons.settings),
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BlocProvider(
-          create: (_) => SettingsCubit(
-            profile: widget.profile,
-            users: getIt<UserRepository>(),
-            auth: getIt<AuthRepository>(),
-            notifications: getIt<NotificationsRepository>(),
-          ),
-          child: const SettingsScreen(),
-        ))),
-      ) : null,
     );
   }
 }

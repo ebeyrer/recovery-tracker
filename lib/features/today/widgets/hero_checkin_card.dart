@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
 import '../../../models/enums.dart';
 
 class HeroCheckinCard extends StatelessWidget {
@@ -9,42 +10,59 @@ class HeroCheckinCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     if (period == null) {
-      return const Card(
+      return Card(
         child: Padding(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           child: Row(children: [
-            Icon(Icons.check_circle, color: Colors.green, size: 28),
-            SizedBox(width: 12),
-            Expanded(
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: AppColors.goodSoft, borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.check_circle_rounded, color: AppColors.good),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
               child: Text('All check-ins done — log anything ad hoc below.'),
             ),
           ]),
         ),
       );
     }
-    final label = period == CheckInPeriod.am ? 'AM Check-in' : 'PM Check-in';
+    final isAm = period == CheckInPeriod.am;
+    final label = isAm ? 'AM Check-in' : 'PM Check-in';
     return Card(
-      color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.alarm),
-            const SizedBox(width: 8),
-            Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(
+                color: isAm ? AppColors.moodSoft : AppColors.sleepSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(isAm ? Icons.wb_twilight_rounded : Icons.nightlight_round,
+                color: isAm ? AppColors.mood : AppColors.sleep),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(isAm ? 'How are you feeling this morning?' : 'How was your day?',
+                style: t.bodyMedium?.copyWith(color: muted)),
+            ])),
           ]),
-          const SizedBox(height: 6),
-          Text(period == CheckInPeriod.am ? 'How are you feeling this morning?' : 'How was your day?'),
-          const SizedBox(height: 12),
-          FilledButton(
+          const SizedBox(height: 16),
+          FilledButton.icon(
             onPressed: onStart,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-            child: const Text('Start (~30 sec)'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Start (~30 sec)', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ]),
       ),
