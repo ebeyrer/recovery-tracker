@@ -46,9 +46,11 @@ class DemoData {
       final walked = rnd.nextDouble() < 0.5 + progress * 0.3;
 
       var base = 7.2 - progress * 4.0 + (rnd.nextDouble() - 0.5) * 1.4;
+      final drove = i % 6 == 3;
       if (poorSleep) base += 1.3;
-      if (screenHeavy) base += 0.9;
-      if (walked) base -= 0.5;
+      if (screenHeavy) base += 1.6;
+      if (drove) base += 1.0;
+      if (walked) base -= 1.0;
       final score = base.round().clamp(1, 10);
 
       final sleepQuality = ((sleepHours - 4.5) * 1.8 + rnd.nextDouble()).round().clamp(1, 10);
@@ -126,7 +128,7 @@ class DemoData {
           effectOnSymptoms: EffectOnSymptoms.helped,
         ));
       }
-      if (i % 6 == 3) {
+      if (drove) {
         activities.add(ActivityEntry(
           id: 'a-drive-$i',
           timestamp: day.add(const Duration(hours: 9)),

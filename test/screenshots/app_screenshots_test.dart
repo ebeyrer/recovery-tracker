@@ -30,6 +30,8 @@ import 'demo_data.dart';
 const _outDir = String.fromEnvironment('SCREENSHOT_DIR');
 const _prefix = String.fromEnvironment('SCREENSHOT_PREFIX', defaultValue: 'shot');
 const _views = String.fromEnvironment('SCREENSHOT_VIEWS', defaultValue: 'Today,Trends,Export');
+/// Views that also get a second shot scrolled further down the page.
+const _scrollViews = String.fromEnvironment('SCREENSHOT_SCROLL_VIEWS');
 
 class _Auth extends Mock implements AuthRepository {}
 class _Users extends Mock implements UserRepository {}
@@ -136,6 +138,12 @@ void main() {
         await tester.tap(dest);
         await _settle(tester);
         await _capture(tester, key, '${label.toLowerCase()}$suffix', dpr);
+        if (_scrollViews.split(',').contains(label)) {
+          final scrollable = find.byType(Scrollable).hitTestable().first;
+          await tester.drag(scrollable, Offset(0, -size.height * 0.6));
+          await _settle(tester);
+          await _capture(tester, key, '${label.toLowerCase()}-scrolled$suffix', dpr);
+        }
       }
     });
   }
