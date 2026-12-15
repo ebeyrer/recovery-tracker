@@ -26,10 +26,11 @@ class PmCheckinSheet extends StatelessWidget {
                 Text('Evening check-in', style: Theme.of(context).textTheme.titleLarge),
                 const SectionHeader('Overall, how do you feel right now?'),
                 SeveritySlider(value: state.overallFeel, onChanged: cubit.setOverall,
-                  lowLabel: 'Terrible', highLabel: 'Amazing'),
+                  lowLabel: 'Terrible', highLabel: 'Amazing', semanticLabel: 'How you feel overall'),
                 const SectionHeader('Mood'),
                 SeveritySlider(value: state.mood, onChanged: cubit.setMood,
-                  lowLabel: '😞', highLabel: '😄'),
+                  lowLabel: '😞', highLabel: '😄', semanticLabel: 'Mood',
+                  lowSemanticLabel: 'very low', highSemanticLabel: 'very good'),
                 const SectionHeader('Anything happen today worth noting?'),
                 TextField(
                   decoration: const InputDecoration(border: OutlineInputBorder()),
