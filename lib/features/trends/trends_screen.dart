@@ -42,6 +42,7 @@ class _TrendsScreenState extends State<TrendsScreen> {
               final cur = state is TrendsLoaded ? state.range : TrendsRange.last30;
               return PopupMenuButton<TrendsRange>(
                 initialValue: cur,
+                tooltip: 'Change date range',
                 onSelected: (r) => context.read<TrendsBloc>().add(TrendsChangeRange(r)),
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: TrendsRange.last14, child: Text('Last 14 days')),

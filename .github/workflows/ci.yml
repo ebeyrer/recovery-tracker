@@ -12,6 +12,10 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test --coverage
+      # Date math has DST edge cases that only show up in a zone with DST.
+      - run: flutter test
+        env:
+          TZ: America/New_York
   rules:
     runs-on: ubuntu-latest
     steps:

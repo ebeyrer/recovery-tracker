@@ -8,15 +8,21 @@ abstract final class AppColors {
   static const painSoft = Color(0xFFFFE8D9);
   static const sleep = Color(0xFF5F3DC4);
   static const sleepSoft = Color(0xFFEDE7FF);
-  static const mood = Color(0xFFF59F00);
+  // Foreground colors are dark enough for WCAG AA on white and on their soft
+  // backgrounds: 4.5:1 where they color text, 3:1 for icons and chart lines.
+  /// Icons and chart lines only: 4.2:1 on [moodSoft] is below the 4.5:1 that
+  /// text needs.
+  static const mood = Color(0xFFB35C00);
   static const moodSoft = Color(0xFFFFF3BF);
-  static const good = Color(0xFF2B8A3E);
+  static const good = Color(0xFF237A35);
   static const goodSoft = Color(0xFFD3F9D8);
   static const bad = Color(0xFFC92A2A);
   static const badSoft = Color(0xFFFFE3E3);
   static const neutralSoft = Color(0xFFE9ECEF);
   static const background = Color(0xFFF5F6FA);
   static const outline = Color(0xFFE6E8EF);
+  /// Text on [neutralSoft] chips.
+  static const neutralText = Color(0xFF495057);
 
   static const heroGradient = LinearGradient(
     begin: Alignment.topLeft,
