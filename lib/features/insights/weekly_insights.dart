@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 
 import '../../core/constants.dart';
+import '../../core/dates.dart';
 import '../../models/activity_entry.dart';
 import '../../models/check_in.dart';
 import '../../models/enums.dart';
@@ -109,8 +110,6 @@ double? pearson(List<double> xs, List<double> ys) {
 
 double? _mean(Iterable<num> v) => v.isEmpty ? null : v.fold<double>(0, (a, b) => a + b) / v.length;
 
-DateTime _dayOf(DateTime t) { final l = t.toLocal(); return DateTime(l.year, l.month, l.day); }
-
 /// Builds the weekly insights entirely on-device from the user's own entries.
 /// No network calls; the summary is assembled from deterministic templates.
 WeeklyInsights computeWeeklyInsights({
@@ -121,15 +120,15 @@ WeeklyInsights computeWeeklyInsights({
   required List<ActivityEntry> activities,
   int correlationWindowDays = 28,
 }) {
-  final today = _dayOf(now);
-  final windowStart = today.subtract(Duration(days: correlationWindowDays - 1));
+  final today = dateOnly(now);
+  final windowStart = addDays(today, -(correlationWindowDays - 1));
 
   final painByDay = <DateTime, List<int>>{};
-  for (final p in pain) { painByDay.putIfAbsent(_dayOf(p.timestamp), () => []).add(p.score); }
+  for (final p in pain) { painByDay.putIfAbsent(dateOnly(p.timestamp), () => []).add(p.score); }
   final sleepByDay = <DateTime, double>{};
   final moodByDay = <DateTime, List<int>>{};
   for (final c in checkIns) {
-    final d = _dayOf(c.timestamp);
+    final d = dateOnly(c.timestamp);
     if (c.period == CheckInPeriod.am && c.sleepHours != null) sleepByDay[d] = c.sleepHours!;
     moodByDay.putIfAbsent(d, () => []).add(c.mood);
   }
@@ -138,7 +137,7 @@ WeeklyInsights computeWeeklyInsights({
   final days = [
     for (int i = 13; i >= 0; i--)
       () {
-        final d = today.subtract(Duration(days: i));
+        final d = addDays(today, -i);
         return DaySummary(day: d, pain: painOn(d), sleepHours: sleepByDay[d], mood: _mean(moodByDay[d] ?? const []));
       }(),
   ];
@@ -147,9 +146,9 @@ WeeklyInsights computeWeeklyInsights({
     _mean(days.sublist(0, 7).map(f).whereType<double>()),
   );
 
-  final weekStart = today.subtract(const Duration(days: 6));
+  final weekStart = addDays(today, -6);
   final checkInsDone = checkIns
-      .where((c) => !_dayOf(c.timestamp).isBefore(weekStart) && !_dayOf(c.timestamp).isAfter(today))
+      .where((c) => !dateOnly(c.timestamp).isBefore(weekStart) && !dateOnly(c.timestamp).isAfter(today))
       .map((c) => '${c.dateLocal}-${c.period.wire}').toSet().length;
 
   // Sleep vs same-day pain across the window.
@@ -167,7 +166,7 @@ WeeklyInsights computeWeeklyInsights({
   final actDays = <ActivityType, Set<DateTime>>{};
   final helped = <ActivityType, int>{}, worsened = <ActivityType, int>{};
   for (final a in activities) {
-    final d = _dayOf(a.timestamp);
+    final d = dateOnly(a.timestamp);
     if (d.isBefore(windowStart) || d.isAfter(today)) continue;
     actDays.putIfAbsent(a.activityType, () => {}).add(d);
     if (a.effectOnSymptoms == EffectOnSymptoms.helped) helped[a.activityType] = (helped[a.activityType] ?? 0) + 1;
@@ -176,7 +175,7 @@ WeeklyInsights computeWeeklyInsights({
   // Residual of each day's pain from a least-squares trend line, so the
   // comparison is not confounded by overall improvement over time.
   final sortedPainDays = painDays.toList()..sort();
-  final dayX = [for (final d in sortedPainDays) d.difference(windowStart).inDays.toDouble()];
+  final dayX = [for (final d in sortedPainDays) daysBetween(windowStart, d).toDouble()];
   final dayY = [for (final d in sortedPainDays) painOn(d)!];
   final residual = <DateTime, double>{};
   if (sortedPainDays.isNotEmpty) {
@@ -202,10 +201,10 @@ WeeklyInsights computeWeeklyInsights({
   impacts.sort((a, b) => b.painDifference.compareTo(a.painDifference));
 
   // Most improved symptom: biggest drop in average daily max severity.
-  final lastWeekStart = today.subtract(const Duration(days: 13));
+  final lastWeekStart = addDays(today, -13);
   final symThis = <SymptomName, List<int>>{}, symLast = <SymptomName, List<int>>{};
   for (final s in symptoms) {
-    final d = _dayOf(s.timestamp);
+    final d = dateOnly(s.timestamp);
     if (d.isBefore(lastWeekStart) || d.isAfter(today)) continue;
     final bucket = d.isBefore(weekStart) ? symLast : symThis;
     s.symptoms.forEach((k, v) => bucket.putIfAbsent(k, () => []).add(v));

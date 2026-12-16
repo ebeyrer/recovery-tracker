@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/dates.dart';
 import '../../../core/theme.dart';
 
 import '../../../models/check_in.dart';
@@ -16,12 +17,11 @@ class SleepMoodChart extends StatelessWidget {
     if (checkIns.isEmpty) {
       return const SizedBox(height: 200, child: Center(child: Text('No check-ins yet')));
     }
-    final start = DateTime.now().subtract(Duration(days: days - 1));
-    final startDay = DateTime(start.year, start.month, start.day);
+    final startDay = addDays(dateOnly(DateTime.now()), -(days - 1));
     final sleepByDay = List<double?>.filled(days, null);
     final moodByDay = List<int?>.filled(days, null);
     for (final c in checkIns) {
-      final idx = c.timestamp.toLocal().difference(startDay).inDays;
+      final idx = daysBetween(startDay, c.timestamp);
       if (idx < 0 || idx >= days) continue;
       if (c.period == CheckInPeriod.am && c.sleepQuality != null) {
         sleepByDay[idx] = c.sleepQuality!.toDouble();
@@ -37,10 +37,17 @@ class SleepMoodChart extends StatelessWidget {
     Widget legend(Color c, String l) => Row(mainAxisSize: MainAxisSize.min, children: [
       Container(width: 14, height: 4, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
       const SizedBox(width: 6),
-      Text(l, style: Theme.of(context).textTheme.bodySmall),
+      Flexible(child: Text(l, style: Theme.of(context).textTheme.bodySmall)),
     ]);
     final labelStyle = TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    String avg(List<num?> v) {
+      final xs = v.whereType<num>().toList();
+      return xs.isEmpty ? 'not logged' : '${(xs.reduce((a, b) => a + b) / xs.length).toStringAsFixed(1)} out of 10';
+    }
+    final label = 'Sleep quality and mood chart, last $days days. '
+        'Average sleep quality ${avg(sleepByDay)}, average mood ${avg(moodByDay)}.';
+    return Semantics(container: true, label: label, child: ExcludeSemantics(child:
+     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
      Wrap(spacing: 16, children: [legend(AppColors.sleep, 'Sleep quality'), legend(AppColors.mood, 'Mood')]),
      const SizedBox(height: 12),
      SizedBox(
@@ -67,6 +74,6 @@ class SleepMoodChart extends StatelessWidget {
         ],
       )),
      ),
-    ]);
+    ])));
   }
 }

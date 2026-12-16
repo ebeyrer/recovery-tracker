@@ -154,8 +154,9 @@ class _HeroSummary extends StatelessWidget {
         Row(children: [
           Expanded(child: Text(range.toUpperCase(), overflow: TextOverflow.ellipsis,
             style: TextStyle(color: onHero, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.1))),
-          Pill(label: 'On-device', icon: Icons.lock_rounded,
-            background: Colors.white.withOpacity(0.16), foreground: Colors.white),
+          const SizedBox(width: 8),
+          Flexible(child: Pill(label: 'On-device', icon: Icons.lock_rounded,
+            background: Colors.white.withOpacity(0.16), foreground: Colors.white)),
         ]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -207,7 +208,9 @@ class _MetricsGrid extends StatelessWidget {
       const spacing = 12.0;
       final w = (c.maxWidth - spacing * (columns - 1)) / columns;
       return Wrap(spacing: spacing, runSpacing: spacing, children: [
-        for (final t in tiles) SizedBox(width: w, height: 148, child: t),
+        for (final t in tiles) ConstrainedBox(
+          constraints: BoxConstraints(minWidth: w, maxWidth: w, minHeight: 148),
+          child: t),
       ]);
     });
   }
@@ -267,7 +270,7 @@ class _SleepPainCard extends StatelessWidget {
       trailing: r == null ? null : Pill(
         label: 'r = ${r.toStringAsFixed(2)} · $strength',
         background: good ? AppColors.sleepSoft : AppColors.neutralSoft,
-        foreground: good ? AppColors.sleep : const Color(0xFF495057),
+        foreground: good ? AppColors.sleep : AppColors.neutralText,
       ),
       child: SleepPainScatter(points: insights.sleepPainPoints),
     );

@@ -2,12 +2,12 @@ import 'package:intl/intl.dart';
 
 import '../models/enums.dart';
 import 'constants.dart';
+import 'dates.dart';
 
 int dayOfRecovery(DateTime injuryStartDate, {DateTime? now}) {
   final today = now ?? DateTime.now();
   final start = DateTime(injuryStartDate.year, injuryStartDate.month, injuryStartDate.day);
-  final end = DateTime(today.year, today.month, today.day);
-  return end.difference(start).inDays + 1;
+  return daysBetween(start, today) + 1;
 }
 
 String localDateString(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);

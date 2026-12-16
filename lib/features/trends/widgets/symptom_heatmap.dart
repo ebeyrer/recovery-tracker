@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants.dart';
+import '../../../core/dates.dart';
 import '../../../models/enums.dart';
 import '../../../models/symptom_log.dart';
 
@@ -15,13 +16,12 @@ class SymptomHeatmap extends StatelessWidget {
       return const Padding(padding: EdgeInsets.all(24),
         child: Center(child: Text('No symptom logs yet')));
     }
-    final start = DateTime.now().subtract(Duration(days: days - 1));
-    final startDay = DateTime(start.year, start.month, start.day);
+    final startDay = addDays(dateOnly(DateTime.now()), -(days - 1));
     final maxByDayBySymptom = <SymptomName, List<int>>{
       for (final s in SymptomName.values) s: List<int>.filled(days, 0),
     };
     for (final log in logs) {
-      final idx = log.timestamp.toLocal().difference(startDay).inDays;
+      final idx = daysBetween(startDay, log.timestamp);
       if (idx < 0 || idx >= days) continue;
       log.symptoms.forEach((s, sev) {
         if (sev > maxByDayBySymptom[s]![idx]) {
@@ -29,7 +29,10 @@ class SymptomHeatmap extends StatelessWidget {
         }
       });
     }
-    return SingleChildScrollView(
+    return Semantics(
+      container: true,
+      label: describeSymptomHeatmap(maxByDayBySymptom, days),
+      child: ExcludeSemantics(child: SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final s in SymptomName.values) Padding(
@@ -47,7 +50,7 @@ class SymptomHeatmap extends StatelessWidget {
           ]),
         ),
       ]),
-    );
+    )));
   }
 
   Color _color(int sev) {
@@ -55,4 +58,18 @@ class SymptomHeatmap extends StatelessWidget {
     final t = sev / 10;
     return Color.lerp(const Color(0xFFFEF3C7), const Color(0xFFB91C1C), t)!;
   }
+}
+
+/// Screen-reader text for [SymptomHeatmap]: each symptom that showed up, how
+/// many days, and its worst severity, most frequent first.
+String describeSymptomHeatmap(Map<SymptomName, List<int>> maxByDay, int days) {
+  final rows = [
+    for (final e in maxByDay.entries)
+      if (e.value.any((v) => v > 0))
+        (e.key, e.value.where((v) => v > 0).length, e.value.reduce((a, b) => a > b ? a : b)),
+  ]..sort((a, b) => b.$2 != a.$2 ? b.$2.compareTo(a.$2) : b.$3.compareTo(a.$3));
+  final base = 'Symptom heatmap, last $days days.';
+  if (rows.isEmpty) return '$base No symptoms logged.';
+  return '$base ${rows.map((r) => '${symptomLabels[r.$1]}: ${r.$2} ${r.$2 == 1 ? 'day' : 'days'}, '
+      'worst ${r.$3} out of 10').join('. ')}.';
 }

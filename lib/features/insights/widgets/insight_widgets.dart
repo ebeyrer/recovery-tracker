@@ -21,16 +21,20 @@ class InsightCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
+          LayoutBuilder(builder: (context, c) => Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: t.titleMedium),
+              Semantics(header: true, child: Text(title, style: t.titleMedium)),
               if (subtitle != null) Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(subtitle!, style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ),
             ])),
-            if (trailing != null) trailing!,
-          ]),
+            // Capped so a long pill wraps instead of overflowing at large text sizes.
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(constraints: BoxConstraints(maxWidth: c.maxWidth * 0.55), child: trailing!),
+            ],
+          ])),
           const SizedBox(height: 16),
           child,
         ]),
@@ -44,7 +48,12 @@ class Pill extends StatelessWidget {
   final IconData? icon;
   final Color background;
   final Color foreground;
-  const Pill({super.key, required this.label, this.icon, required this.background, required this.foreground});
+  /// What a screen reader says instead of [label], e.g. "Up 0.3 from last week".
+  final String? semanticLabel;
+  const Pill({
+    super.key, required this.label, this.icon, required this.background, required this.foreground,
+    this.semanticLabel,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -52,7 +61,8 @@ class Pill extends StatelessWidget {
     decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       if (icon != null) ...[Icon(icon, size: 14, color: foreground), const SizedBox(width: 4)],
-      Text(label, style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700)),
+      Flexible(child: Text(label, semanticsLabel: semanticLabel,
+        style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w700))),
     ]),
   );
 }
@@ -68,11 +78,14 @@ class DeltaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = change;
     if (c == null || c.abs() < 0.05) {
-      return const Pill(label: 'no change', background: AppColors.neutralSoft, foreground: Color(0xFF495057));
+      return const Pill(label: 'no change', background: AppColors.neutralSoft, foreground: AppColors.neutralText,
+        semanticLabel: 'No change from last week');
     }
     final good = lowerIsBetter ? c < 0 : c > 0;
+    final amount = '${c.abs().toStringAsFixed(1)}$unit';
     return Pill(
-      label: '${c > 0 ? '+' : '−'}${c.abs().toStringAsFixed(1)}$unit',
+      label: '${c > 0 ? '+' : '−'}$amount',
+      semanticLabel: '${c > 0 ? 'Up' : 'Down'} $amount from last week',
       icon: c > 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
       background: good ? AppColors.goodSoft : AppColors.badSoft,
       foreground: good ? AppColors.good : AppColors.bad,
@@ -96,10 +109,13 @@ class MetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Card(
+    // One focus stop for the whole tile ("Avg pain, 3.2, /10, Down 0.4 from
+    // last week"). Sized by its content rather than a fixed height so it
+    // grows with large text instead of overflowing.
+    return MergeSemantics(child: Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             Container(
               width: 32, height: 32,
@@ -109,19 +125,20 @@ class MetricTile extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(child: Text(label, style: t.labelLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant))),
           ]),
-          const Spacer(),
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          const SizedBox(height: 12),
+          Wrap(crossAxisAlignment: WrapCrossAlignment.end, children: [
             Text(value, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1)),
             if (unit != null) Padding(
               padding: const EdgeInsets.only(left: 4),
               child: Text(unit!, style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ),
           ]),
-          const Spacer(),
-          SizedBox(height: 26, child: Align(alignment: Alignment.centerLeft, child: footer)),
+          const SizedBox(height: 12),
+          ConstrainedBox(constraints: const BoxConstraints(minHeight: 26),
+            child: Align(alignment: Alignment.centerLeft, child: footer)),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -135,7 +152,7 @@ class _LegendDot extends StatelessWidget {
     Container(width: 14, height: dashed ? 3 : 10,
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
     const SizedBox(width: 6),
-    Text(label, style: Theme.of(context).textTheme.bodySmall),
+    Flexible(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
   ]);
 }
 
@@ -154,7 +171,7 @@ class PainSleepChart extends StatelessWidget {
       for (int i = 0; i < days.length; i++) if (days[i].sleepHours != null) FlSpot(i.toDouble(), days[i].sleepHours!),
     ];
     final labelStyle = TextStyle(fontSize: 11, color: muted);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final chart = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Wrap(spacing: 16, children: [
         _LegendDot(color: AppColors.pain, label: 'Pain (0–10)'),
         _LegendDot(color: AppColors.sleep, label: 'Sleep (hours)', dashed: true),
@@ -210,7 +227,48 @@ class PainSleepChart extends StatelessWidget {
       const SizedBox(height: 6),
       Text('Shaded area is this week.', style: TextStyle(fontSize: 11, color: muted)),
     ]);
+    return Semantics(container: true, label: describePainSleepChart(days), child: ExcludeSemantics(child: chart));
   }
+}
+
+String _avgOf(Iterable<double?> v, String unit) {
+  final xs = v.whereType<double>().toList();
+  return xs.isEmpty ? 'not logged' : '${(xs.reduce((a, b) => a + b) / xs.length).toStringAsFixed(1)} $unit';
+}
+
+/// Screen-reader text for [PainSleepChart]: the averages a sighted user reads
+/// off the two halves of the chart.
+String describePainSleepChart(List<DaySummary> days) {
+  final split = days.length > 7 ? days.length - 7 : 0;
+  final last = days.sublist(split), prior = days.sublist(0, split);
+  final painDays = days.where((d) => d.pain != null).length;
+  String week(List<DaySummary> w) =>
+      'average pain ${_avgOf(w.map((d) => d.pain), 'out of 10')}, '
+      'average sleep ${_avgOf(w.map((d) => d.sleepHours), 'hours')}.';
+  final buf = StringBuffer('Chart of pain and sleep over the last ${days.length} days, '
+      'pain logged on $painDays of them. This week: ${week(last)}');
+  if (prior.isNotEmpty) buf.write(' Week before: ${week(prior)}');
+  return buf.toString();
+}
+
+/// Least-squares slope of pain against hours slept, or null when undefined.
+double? sleepPainSlope(List<(double, double)> points) {
+  if (points.length < 2) return null;
+  final n = points.length;
+  final mx = points.map((p) => p.$1).reduce((a, b) => a + b) / n;
+  final my = points.map((p) => p.$2).reduce((a, b) => a + b) / n;
+  double sxy = 0, sxx = 0;
+  for (final p in points) { sxy += (p.$1 - mx) * (p.$2 - my); sxx += (p.$1 - mx) * (p.$1 - mx); }
+  return sxx == 0 ? null : sxy / sxx;
+}
+
+/// Screen-reader text for [SleepPainScatter].
+String describeSleepPainScatter(List<(double, double)> points) {
+  final base = 'Scatter plot of hours slept against same-day pain, ${points.length} days.';
+  final slope = sleepPainSlope(points);
+  if (slope == null || slope.abs() < 0.05) return '$base The trend line is flat.';
+  return '$base The trend line shows pain about ${slope.abs().toStringAsFixed(1)} points '
+      '${slope < 0 ? 'lower' : 'higher'} for each extra hour of sleep.';
 }
 
 /// Scatter plot of sleep hours against same-day pain, with a fitted trend line.
@@ -229,9 +287,7 @@ class SleepPainScatter extends StatelessWidget {
     final n = points.length;
     final mx = xs.reduce((a, b) => a + b) / n;
     final my = points.map((p) => p.$2).reduce((a, b) => a + b) / n;
-    double sxy = 0, sxx = 0;
-    for (final p in points) { sxy += (p.$1 - mx) * (p.$2 - my); sxx += (p.$1 - mx) * (p.$1 - mx); }
-    final slope = sxx == 0 ? 0.0 : sxy / sxx;
+    final slope = sleepPainSlope(points) ?? 0.0;
     double fit(double x) => (my + slope * (x - mx)).clamp(0, 10).toDouble();
     // Both layers share axis titles so their plot areas line up exactly.
     FlTitlesData titles(TextStyle style) => FlTitlesData(
@@ -248,7 +304,7 @@ class SleepPainScatter extends StatelessWidget {
       ),
     );
 
-    return SizedBox(
+    return Semantics(container: true, label: describeSleepPainScatter(points), child: ExcludeSemantics(child: SizedBox(
       height: 220,
       child: Stack(children: [
         LineChart(LineChartData(
@@ -279,7 +335,7 @@ class SleepPainScatter extends StatelessWidget {
           ],
         )),
       ]),
-    );
+    )));
   }
 }
 
@@ -304,6 +360,16 @@ String formatImpact(double d) => switch (_impactDirection(d)) {
       _ => '0.0',
     };
 
+/// Screen-reader text for one row of [ActivityImpactList].
+String describeActivityImpact(ActivityImpact i) {
+  final who = '${activityTypeLabels[i.type]}, ${i.daysWith} days';
+  return switch (_impactDirection(i.painDifference)) {
+    > 0 => '$who: pain ${i.painDifference.abs().toStringAsFixed(1)} points above your trend',
+    < 0 => '$who: pain ${i.painDifference.abs().toStringAsFixed(1)} points below your trend',
+    _ => '$who: no difference from your trend',
+  };
+}
+
 /// Diverging bars: how much higher or lower pain was on days with each activity.
 class ActivityImpactList extends StatelessWidget {
   final List<ActivityImpact> impacts;
@@ -318,7 +384,11 @@ class ActivityImpactList extends StatelessWidget {
     final maxAbs = impacts.map((i) => i.painDifference.abs()).reduce((a, b) => a > b ? a : b).clamp(0.5, 10.0);
     final t = Theme.of(context).textTheme;
     return Column(children: [
-      for (final i in impacts) Padding(
+      for (final i in impacts) Semantics(
+        container: true,
+        label: describeActivityImpact(i),
+        excludeSemantics: true,
+        child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [
           SizedBox(width: 120, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -343,14 +413,14 @@ class ActivityImpactList extends StatelessWidget {
               ),
             ]));
           })),
-          SizedBox(width: 52, child: Text(
+          ConstrainedBox(constraints: const BoxConstraints(minWidth: 52), child: Text(
             formatImpact(i.painDifference),
             textAlign: TextAlign.right,
             style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700,
               color: _impactColor(context, _impactDirection(i.painDifference))),
           )),
         ]),
-      ),
+      )),
       const SizedBox(height: 6),
       Row(children: [
         const SizedBox(width: 120),

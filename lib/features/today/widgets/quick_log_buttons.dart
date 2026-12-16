@@ -14,7 +14,7 @@ class QuickLogButtons extends StatelessWidget {
       bg: AppColors.painSoft, fg: AppColors.pain, onTap: onPain)),
     const SizedBox(width: 10),
     Expanded(child: _QuickLogTile(label: 'Symptoms', icon: Icons.psychology_alt_rounded,
-      bg: AppColors.moodSoft, fg: const Color(0xFFB35C00), onTap: onSymptoms)),
+      bg: AppColors.moodSoft, fg: AppColors.mood, onTap: onSymptoms)),
     const SizedBox(width: 10),
     Expanded(child: _QuickLogTile(label: 'Activity', icon: Icons.directions_walk_rounded,
       bg: const Color(0xFFDBE4FF), fg: AppColors.seed, onTap: onActivity)),
@@ -39,7 +39,7 @@ class _QuickLogTile extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
-      child: Padding(
+      child: Semantics(button: true, label: 'Log ${label.toLowerCase()}', excludeSemantics: true, child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         child: Column(children: [
           Container(
@@ -48,9 +48,9 @@ class _QuickLogTile extends StatelessWidget {
             child: Icon(icon, color: fg),
           ),
           const SizedBox(height: 10),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
-      ),
+      )),
     ),
   );
 }

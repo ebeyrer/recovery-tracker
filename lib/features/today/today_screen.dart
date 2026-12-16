@@ -132,19 +132,29 @@ class _RecoveryBanner extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('RECOVERY', style: TextStyle(color: onHero, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
           const SizedBox(height: 4),
-          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            const Text('Day ', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600)),
-            Text('${state.dayOfRecovery}', style: const TextStyle(
-              color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.5, height: 1.1)),
-          ]),
+          // One Text (not a Row) so it wraps at large text sizes instead of
+          // overflowing, and reads as "Day 42 of recovery".
+          Semantics(
+            container: true,
+            label: 'Day ${state.dayOfRecovery} of recovery',
+            excludeSemantics: true,
+            child: Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'Day ', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+              TextSpan(text: '${state.dayOfRecovery}', style: const TextStyle(
+                fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.5, height: 1.1)),
+            ]),
+            style: const TextStyle(color: Colors.white),
+          )),
           const SizedBox(height: 2),
           Text('Since ${DateFormat.yMMMd().format(state.profile.injuryStartDate)}', style: TextStyle(color: onHero)),
         ])),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        const SizedBox(width: 8),
+        Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           _CheckChip(label: 'AM', done: state.amDone),
           const SizedBox(height: 8),
           _CheckChip(label: 'PM', done: state.pmDone),
-        ]),
+        ])),
       ]),
     );
   }
@@ -155,7 +165,11 @@ class _CheckChip extends StatelessWidget {
   final bool done;
   const _CheckChip({required this.label, required this.done});
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: '$label check-in ${done ? 'done' : 'not done yet'}',
+    excludeSemantics: true,
+    child: Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: done ? Colors.white : Colors.white.withOpacity(0.14),
@@ -166,10 +180,10 @@ class _CheckChip extends StatelessWidget {
       Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
         size: 16, color: done ? AppColors.good : Colors.white),
       const SizedBox(width: 6),
-      Text('$label check-in', style: TextStyle(
-        fontSize: 12, fontWeight: FontWeight.w700, color: done ? const Color(0xFF212529) : Colors.white)),
+      Flexible(child: Text('$label check-in', style: TextStyle(
+        fontSize: 12, fontWeight: FontWeight.w700, color: done ? const Color(0xFF212529) : Colors.white))),
     ]),
-  );
+  ));
 }
 
 class _InsightsTeaser extends StatelessWidget {
@@ -178,7 +192,8 @@ class _InsightsTeaser extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Card(
+    // Merged so the tappable node carries the title and description as its label.
+    return MergeSemantics(child: Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -201,6 +216,6 @@ class _InsightsTeaser extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
