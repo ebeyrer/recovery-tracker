@@ -22,7 +22,11 @@ class TriggersChart extends StatelessWidget {
     final entries = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final maxCount = entries.first.value;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final e in entries) Padding(
+      for (final e in entries) Semantics(
+        container: true,
+        label: '${activityTypeLabels[e.key]}: worsened symptoms ${e.value} ${e.value == 1 ? 'time' : 'times'}',
+        excludeSemantics: true,
+        child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
           SizedBox(width: 140, child: Text(activityTypeLabels[e.key]!,
@@ -35,7 +39,7 @@ class TriggersChart extends StatelessWidget {
           const SizedBox(width: 8),
           Text('${e.value}', style: Theme.of(context).textTheme.bodySmall),
         ]),
-      ),
+      )),
     ]);
   }
 }

@@ -28,7 +28,7 @@ class LogPainSheet extends StatelessWidget {
                 Text('Log pain', style: Theme.of(context).textTheme.titleLarge),
                 const SectionHeader('Score'),
                 SeveritySlider(value: state.score, onChanged: cubit.setScore,
-                  lowLabel: 'None', highLabel: 'Worst'),
+                  lowLabel: 'None', highLabel: 'Worst', semanticLabel: 'Pain score'),
                 const SectionHeader('Where'),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final v in PainLocation.values)

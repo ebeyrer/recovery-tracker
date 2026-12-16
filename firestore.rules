@@ -42,8 +42,10 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, create: if isOwner(uid) && validProfile(request.resource.data);
-      allow update: if isOwner(uid) && validProfile(request.resource.data);
+      // request.resource only exists on writes. Combining read with create
+      // made every read evaluate validProfile(null), which denied the owner.
+      allow read:           if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProfile(request.resource.data);
       allow delete: if isOwner(uid);
 
       match /painEntries/{id} {

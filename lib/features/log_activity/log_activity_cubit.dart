@@ -12,7 +12,12 @@ class LogActivityCubit extends Cubit<LogActivityState> {
   final EntriesRepository _entries;
 
   void setType(ActivityType t) => emit(state.copyWith(type: t));
-  void setDuration(int? minutes) => emit(state.copyWith(durationMinutes: minutes));
+  /// `null` clears the duration; copyWith cannot, since it treats null as
+  /// "keep the current value".
+  void setDuration(int? minutes) => emit(LogActivityState(
+    type: state.type, durationMinutes: minutes, effect: state.effect, notes: state.notes,
+    submitting: state.submitting, done: state.done, errorMessage: state.errorMessage,
+  ));
   void setEffect(EffectOnSymptoms e) => emit(state.copyWith(effect: e));
   void setNotes(String s) => emit(state.copyWith(notes: s));
 

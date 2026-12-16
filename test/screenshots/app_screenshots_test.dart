@@ -78,11 +78,10 @@ Future<void> _registerFakes(DemoData demo) async {
   when(() => entries.listActivitiesSince(any(), any())).thenAnswer((inv) async =>
       Ok(demo.activities.where((e) => !e.timestamp.isBefore(since(inv))).toList()));
   when(() => notif.scheduleDailyCheckIns(
-      amTime: any(named: 'amTime'), pmTime: any(named: 'pmTime'), timezone: any(named: 'timezone')))
+      amTime: any(named: 'amTime'), pmTime: any(named: 'pmTime'), timezone: any(named: 'timezone'),
+      amDoneToday: any(named: 'amDoneToday'), pmDoneToday: any(named: 'pmDoneToday')))
       .thenAnswer((_) async {});
   when(() => notif.cancelAll()).thenAnswer((_) async {});
-  when(() => notif.cancelTodayAm()).thenAnswer((_) async {});
-  when(() => notif.cancelTodayPm()).thenAnswer((_) async {});
 
   getIt
     ..registerSingleton<AuthRepository>(auth)

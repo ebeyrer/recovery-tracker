@@ -2,7 +2,7 @@ const { initializeTestEnvironment, assertSucceeds, assertFails } =
   require('@firebase/rules-unit-testing');
 const fs = require('fs');
 const path = require('path');
-const { setDoc, getDoc, deleteDoc, updateDoc, doc, Timestamp } =
+const { setDoc, getDoc, getDocs, deleteDoc, updateDoc, doc, collection, Timestamp } =
   require('firebase/firestore');
 
 let env;
@@ -20,6 +20,19 @@ const validPain = () => ({
   timestamp: Timestamp.now(), score: 4,
   locations: ['neck'], quality: 'sharp',
 });
+const validSymptom = () => ({ timestamp: Timestamp.now(), symptoms: { headache: 3 } });
+const validCheckIn = () => ({
+  timestamp: Timestamp.now(), period: 'AM', dateLocal: '2026-04-11', overallFeel: 6, mood: 5,
+});
+const validActivity = () => ({
+  timestamp: Timestamp.now(), activityType: 'walking', effectOnSymptoms: 'helped',
+});
+const entryCollections = [
+  ['painEntries', validPain],
+  ['symptomLogs', validSymptom],
+  ['checkIns', validCheckIn],
+  ['activities', validActivity],
+];
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -35,11 +48,45 @@ describe('user profile', () => {
     const db = env.authenticatedContext('alice').firestore();
     await assertSucceeds(setDoc(doc(db, 'users/alice'), validProfile()));
   });
+  it('owner can read their own profile', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await setDoc(doc(db, 'users/alice'), validProfile());
+    await assertSucceeds(getDoc(doc(db, 'users/alice')));
+  });
   it("cannot read another user's profile", async () => {
     const alice = env.authenticatedContext('alice').firestore();
     const bob = env.authenticatedContext('bob').firestore();
     await setDoc(doc(alice, 'users/alice'), validProfile());
     await assertFails(getDoc(doc(bob, 'users/alice')));
+  });
+  it('owner can update their profile with valid data', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await setDoc(doc(db, 'users/alice'), validProfile());
+    await assertSucceeds(updateDoc(doc(db, 'users/alice'), { amCheckinTime: '07:30' }));
+  });
+  it('rejects an update that breaks the profile shape', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await setDoc(doc(db, 'users/alice'), validProfile());
+    await assertFails(updateDoc(doc(db, 'users/alice'), { notificationsEnabled: 'yes' }));
+  });
+  it('owner can delete their profile', async () => {
+    const db = env.authenticatedContext('alice').firestore();
+    await setDoc(doc(db, 'users/alice'), validProfile());
+    await assertSucceeds(deleteDoc(doc(db, 'users/alice')));
+  });
+  it("cannot write another user's profile", async () => {
+    const alice = env.authenticatedContext('alice').firestore();
+    const bob = env.authenticatedContext('bob').firestore();
+    await setDoc(doc(alice, 'users/alice'), validProfile());
+    await assertFails(setDoc(doc(bob, 'users/alice'), validProfile()));
+    await assertFails(updateDoc(doc(bob, 'users/alice'), { displayName: 'Bob' }));
+    await assertFails(deleteDoc(doc(bob, 'users/alice')));
+  });
+  it('signed-out users cannot read a profile', async () => {
+    const alice = env.authenticatedContext('alice').firestore();
+    await setDoc(doc(alice, 'users/alice'), validProfile());
+    const anon = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, 'users/alice')));
   });
   it('rejects profile missing required field', async () => {
     const db = env.authenticatedContext('alice').firestore();
@@ -123,4 +170,47 @@ describe('activity entries', () => {
       timestamp: Timestamp.now(), activityType: 'screen_time', effectOnSymptoms: 'amazing',
     }));
   });
+});
+
+describe('every entry collection', () => {
+  beforeEach(async () => {
+    const alice = env.authenticatedContext('alice').firestore();
+    await setDoc(doc(alice, 'users/alice'), validProfile());
+  });
+  for (const [name, valid] of entryCollections) {
+    describe(name, () => {
+      const path = `users/alice/${name}/e1`;
+      it('owner can create a valid entry and read it back', async () => {
+        const db = env.authenticatedContext('alice').firestore();
+        await assertSucceeds(setDoc(doc(db, path), valid()));
+        await assertSucceeds(getDoc(doc(db, path)));
+        await assertSucceeds(getDocs(collection(db, `users/alice/${name}`)));
+      });
+      it('another user cannot read or create entries', async () => {
+        const alice = env.authenticatedContext('alice').firestore();
+        const bob = env.authenticatedContext('bob').firestore();
+        await setDoc(doc(alice, path), valid());
+        await assertFails(getDoc(doc(bob, path)));
+        await assertFails(getDocs(collection(bob, `users/alice/${name}`)));
+        await assertFails(setDoc(doc(bob, `users/alice/${name}/e2`), valid()));
+      });
+      it('signed-out users cannot read entries', async () => {
+        const alice = env.authenticatedContext('alice').firestore();
+        await setDoc(doc(alice, path), valid());
+        const anon = env.unauthenticatedContext().firestore();
+        await assertFails(getDoc(doc(anon, path)));
+      });
+      it('nobody can update an entry, and only the owner can delete it', async () => {
+        const db = env.authenticatedContext('alice').firestore();
+        const bob = env.authenticatedContext('bob').firestore();
+        const anon = env.unauthenticatedContext().firestore();
+        await setDoc(doc(db, path), valid());
+        await assertFails(updateDoc(doc(db, path), { timestamp: Timestamp.now() }));
+        await assertFails(updateDoc(doc(bob, path), { timestamp: Timestamp.now() }));
+        await assertFails(deleteDoc(doc(bob, path)));
+        await assertFails(deleteDoc(doc(anon, path)));
+        await assertSucceeds(deleteDoc(doc(db, path)));
+      });
+    });
+  }
 });
