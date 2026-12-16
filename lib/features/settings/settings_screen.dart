@@ -36,7 +36,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               ListTile(
                 title: const Text('Injury date'),
-                subtitle: Text(DateFormat.yMMMMd().format(p.injuryStartDate)),
+                subtitle: Text(DateFormat.yMMMMd().format(p.injuryStartDate.toLocal())),
                 onTap: () async {
                   final d = await showDatePicker(context: context,
                     initialDate: p.injuryStartDate, firstDate: DateTime(2024), lastDate: DateTime.now());

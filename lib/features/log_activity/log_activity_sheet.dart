@@ -36,12 +36,22 @@ class LogActivitySheet extends StatelessWidget {
                 ]),
                 const SectionHeader('Duration (minutes, optional)'),
                 Row(children: [
-                  IconButton(onPressed: () {
+                  IconButton(
+                    tooltip: 'Decrease duration by 5 minutes',
+                    onPressed: () {
                     final cur = state.durationMinutes ?? 0;
                     cubit.setDuration(cur > 5 ? cur - 5 : null);
                   }, icon: const Icon(Icons.remove)),
-                  Expanded(child: Center(child: Text('${state.durationMinutes ?? '—'}'))),
-                  IconButton(onPressed: () {
+                  Expanded(child: Center(child: Semantics(
+                    liveRegion: true,
+                    label: state.durationMinutes == null
+                        ? 'Duration not set' : 'Duration ${state.durationMinutes} minutes',
+                    excludeSemantics: true,
+                    child: Text('${state.durationMinutes ?? '—'}'),
+                  ))),
+                  IconButton(
+                    tooltip: 'Increase duration by 5 minutes',
+                    onPressed: () {
                     final cur = state.durationMinutes ?? 0;
                     cubit.setDuration(cur + 5);
                   }, icon: const Icon(Icons.add)),
@@ -68,7 +78,7 @@ class LogActivitySheet extends StatelessWidget {
                 const SizedBox(height: 16),
                 if (state.errorMessage != null) Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(state.errorMessage!, style: const TextStyle(color: Colors.red)),
+                  child: Text(state.errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
                 FilledButton(
                   onPressed: state.canSubmit ? cubit.submit : null,

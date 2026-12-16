@@ -57,7 +57,6 @@ class RealNotificationsPort implements NotificationsPort {
       const NotificationDetails(iOS: DarwinNotificationDetails()),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
       payload: n.payload,
     );
   }
@@ -76,45 +75,86 @@ class RealNotificationsPort implements NotificationsPort {
   }
 }
 
+/// Schedules the AM and PM check-in reminders.
+///
+/// Reminders are one-shot notifications for each of the next [daysAhead]
+/// days, not a single repeating notification. A repeating notification can
+/// only be cancelled as a whole, so skipping today's reminder after a check-in
+/// would also silence every later day. With one-shot reminders, today's can be
+/// skipped while tomorrow's stays in place. The schedule is refreshed every
+/// time the app opens or resumes.
 class NotificationsRepository {
-  NotificationsRepository({required NotificationsPort port}) : _port = port;
+  NotificationsRepository({required NotificationsPort port, DateTime Function()? clock})
+      : _port = port, _clock = clock ?? DateTime.now;
   final NotificationsPort _port;
+  final DateTime Function() _clock;
 
-  static const int amId = 1001;
-  static const int pmId = 1002;
+  /// IDs of the repeating reminders that earlier versions scheduled.
+  /// They are still cancelled so that upgraded installs don't get duplicates.
+  static const int legacyAmId = 1001;
+  static const int legacyPmId = 1002;
+
+  /// How many days of reminders are scheduled ahead. iOS keeps at most 64
+  /// pending notifications per app; 2 x 14 stays well below that.
+  static const int daysAhead = 14;
+
+  /// The AM reminder ID for the day [dayOffset] days from today.
+  static int amIdFor(int dayOffset) => 1100 + dayOffset;
+
+  /// The PM reminder ID for the day [dayOffset] days from today.
+  static int pmIdFor(int dayOffset) => 1200 + dayOffset;
+
+  static List<int> get _allIds => [
+    legacyAmId, legacyPmId,
+    for (var i = 0; i < daysAhead; i++) ...[amIdFor(i), pmIdFor(i)],
+  ];
 
   Future<bool> requestPermission() => _port.requestPermission();
 
+  /// Replaces all reminders with one AM and one PM reminder per day for the
+  /// next [daysAhead] days, in [timezone].
+  ///
+  /// Today's reminder is left out when its time has passed, or when the
+  /// check-in is already done ([amDoneToday], [pmDoneToday]). Later days are
+  /// always scheduled.
   Future<void> scheduleDailyCheckIns({
     required String amTime, required String pmTime, required String timezone,
+    bool amDoneToday = false, bool pmDoneToday = false,
   }) async {
     tz_data.initializeTimeZones();
     final loc = tz.getLocation(timezone);
-    final now = tz.TZDateTime.now(loc);
+    final now = tz.TZDateTime.from(_clock(), loc);
+    final am = _parseHhMm(amTime);
+    final pm = _parseHhMm(pmTime);
 
-    DateTime nextAt(String hhmm) {
-      final parts = hhmm.split(':');
-      final h = int.parse(parts[0]); final m = int.parse(parts[1]);
-      var dt = tz.TZDateTime(loc, now.year, now.month, now.day, h, m);
-      if (!dt.isAfter(now)) dt = dt.add(const Duration(days: 1));
-      return dt;
+    await cancelAll();
+    for (var i = 0; i < daysAhead; i++) {
+      final amAt = tz.TZDateTime(loc, now.year, now.month, now.day + i, am.$1, am.$2);
+      final pmAt = tz.TZDateTime(loc, now.year, now.month, now.day + i, pm.$1, pm.$2);
+      final isToday = i == 0;
+      if (amAt.isAfter(now) && !(isToday && amDoneToday)) {
+        await _port.schedule(ScheduledNotification(
+          id: amIdFor(i), title: 'Morning check-in', body: 'How are you feeling?',
+          localTime: amAt, payload: 'AM',
+        ));
+      }
+      if (pmAt.isAfter(now) && !(isToday && pmDoneToday)) {
+        await _port.schedule(ScheduledNotification(
+          id: pmIdFor(i), title: 'Evening check-in', body: 'Time to log how today went.',
+          localTime: pmAt, payload: 'PM',
+        ));
+      }
     }
-
-    await _port.schedule(ScheduledNotification(
-      id: amId, title: 'Morning check-in', body: 'How are you feeling?',
-      localTime: nextAt(amTime), payload: 'AM',
-    ));
-    await _port.schedule(ScheduledNotification(
-      id: pmId, title: 'Evening check-in', body: 'Time to log how today went.',
-      localTime: nextAt(pmTime), payload: 'PM',
-    ));
   }
 
   Future<void> cancelAll() async {
-    await _port.cancel(amId);
-    await _port.cancel(pmId);
+    for (final id in _allIds) {
+      await _port.cancel(id);
+    }
   }
+}
 
-  Future<void> cancelTodayAm() => _port.cancel(amId);
-  Future<void> cancelTodayPm() => _port.cancel(pmId);
+(int, int) _parseHhMm(String hhmm) {
+  final parts = hhmm.split(':');
+  return (int.parse(parts[0]), int.parse(parts[1]));
 }
