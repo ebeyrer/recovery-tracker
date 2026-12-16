@@ -100,6 +100,7 @@ class _ShellState extends State<_Shell> {
       create: (_) => SettingsCubit(
         profile: widget.profile,
         users: getIt<UserRepository>(),
+        entries: getIt<EntriesRepository>(),
         auth: getIt<AuthRepository>(),
         notifications: getIt<NotificationsRepository>(),
       ),

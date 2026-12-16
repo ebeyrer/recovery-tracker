@@ -96,4 +96,18 @@ void main() {
     final res = await repo.getCheckIn(uid, '2026-04-11', CheckInPeriod.am);
     expect(res.valueOrNull?.overallFeel, 6);
   });
+
+  test('deleteAllForUser empties every entry subcollection for that user only', () async {
+    for (final u in ['u1', 'u2']) {
+      for (final name in EntriesRepository.userSubcollections) {
+        await fs.collection('users/$u/$name').add({'x': 1});
+      }
+    }
+    final res = await repo.deleteAllForUser(uid);
+    expect(res.isOk, true);
+    for (final name in EntriesRepository.userSubcollections) {
+      expect((await fs.collection('users/$uid/$name').get()).docs, isEmpty, reason: name);
+      expect((await fs.collection('users/u2/$name').get()).docs, hasLength(1), reason: name);
+    }
+  });
 }

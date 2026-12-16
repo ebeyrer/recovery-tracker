@@ -49,22 +49,26 @@ service cloud.firestore {
       match /painEntries/{id} {
         allow read:           if isOwner(uid);
         allow create:         if isOwner(uid) && validPain(request.resource.data);
-        allow update, delete: if false;
+        allow update:         if false;
+        allow delete:         if isOwner(uid);
       }
       match /symptomLogs/{id} {
         allow read:           if isOwner(uid);
         allow create:         if isOwner(uid) && validSymptom(request.resource.data);
-        allow update, delete: if false;
+        allow update:         if false;
+        allow delete:         if isOwner(uid);
       }
       match /checkIns/{id} {
         allow read:           if isOwner(uid);
         allow create:         if isOwner(uid) && validCheckIn(request.resource.data);
-        allow update, delete: if false;
+        allow update:         if false;
+        allow delete:         if isOwner(uid);
       }
       match /activities/{id} {
         allow read:           if isOwner(uid);
         allow create:         if isOwner(uid) && validActivity(request.resource.data);
-        allow update, delete: if false;
+        allow update:         if false;
+        allow delete:         if isOwner(uid);
       }
     }
   }

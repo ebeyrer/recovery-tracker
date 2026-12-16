@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/result.dart';
 import '../../models/user_profile.dart';
 import '../../repositories/auth_repository.dart';
+import '../../repositories/entries_repository.dart';
 import '../../repositories/notifications_repository.dart';
 import '../../repositories/user_repository.dart';
 import 'settings_state.dart';
@@ -12,11 +13,13 @@ class SettingsCubit extends Cubit<SettingsState> {
   SettingsCubit({
     required UserProfile profile,
     required UserRepository users,
+    required EntriesRepository entries,
     required AuthRepository auth,
     required NotificationsRepository notifications,
-  }) : _users = users, _auth = auth, _notif = notifications,
+  }) : _users = users, _entries = entries, _auth = auth, _notif = notifications,
        super(SettingsState(profile: profile));
   final UserRepository _users;
+  final EntriesRepository _entries;
   final AuthRepository _auth;
   final NotificationsRepository _notif;
 
@@ -52,13 +55,22 @@ class SettingsCubit extends Cubit<SettingsState> {
 
   Future<void> signOut() => _auth.signOut();
 
+  /// Deletes the user's entries first, then the profile, so a failure part-way
+  /// leaves the profile in place and the user can retry from Settings.
   Future<void> deleteAllData() async {
     emit(state.copyWith(busy: true, errorMessage: null));
-    final res = await _users.deleteProfile(state.profile.uid);
+    final uid = state.profile.uid;
+    final entriesRes = await _entries.deleteAllForUser(uid);
+    if (entriesRes is Err) {
+      emit(state.copyWith(busy: false, errorMessage: entriesRes.failureOrNull!.message));
+      return;
+    }
+    final res = await _users.deleteProfile(uid);
     if (res is Err) {
       emit(state.copyWith(busy: false, errorMessage: res.failureOrNull!.message));
       return;
     }
+    await _notif.cancelAll();
     await _auth.signOut();
     emit(state.copyWith(busy: false));
   }
