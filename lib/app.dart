@@ -192,17 +192,17 @@ class _NotificationSchedulerState extends State<_NotificationScheduler> with Wid
   Future<void> _reschedule() async {
     final notif = getIt<NotificationsRepository>();
     if (!widget.profile.notificationsEnabled) { await notif.cancelAll(); return; }
+    final entries = getIt<EntriesRepository>();
+    final today = localDateString(DateTime.now());
+    final am = await entries.getCheckIn(widget.uid, today, CheckInPeriod.am);
+    final pm = await entries.getCheckIn(widget.uid, today, CheckInPeriod.pm);
     await notif.scheduleDailyCheckIns(
       amTime: widget.profile.amCheckinTime,
       pmTime: widget.profile.pmCheckinTime,
       timezone: widget.profile.timezone,
+      amDoneToday: am.valueOrNull != null,
+      pmDoneToday: pm.valueOrNull != null,
     );
-    final entries = getIt<EntriesRepository>();
-    final today = localDateString(DateTime.now());
-    final am = await entries.getCheckIn(widget.uid, today, CheckInPeriod.am);
-    if (am.valueOrNull != null) await notif.cancelTodayAm();
-    final pm = await entries.getCheckIn(widget.uid, today, CheckInPeriod.pm);
-    if (pm.valueOrNull != null) await notif.cancelTodayPm();
   }
 
   @override Widget build(BuildContext context) => widget.child;
