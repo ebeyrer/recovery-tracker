@@ -95,7 +95,7 @@ describe('user profile', () => {
   });
 });
 
-describe('pain entries are append-only', () => {
+describe('pain entries cannot be edited', () => {
   beforeEach(async () => {
     const alice = env.authenticatedContext('alice').firestore();
     await setDoc(doc(alice, 'users/alice'), validProfile());
@@ -113,11 +113,39 @@ describe('pain entries are append-only', () => {
     await setDoc(doc(db, 'users/alice/painEntries/p1'), validPain());
     await assertFails(updateDoc(doc(db, 'users/alice/painEntries/p1'), { score: 5 }));
   });
-  it('cannot delete an existing entry', async () => {
+  it('owner can delete their own entry (needed for "Delete all my data")', async () => {
     const db = env.authenticatedContext('alice').firestore();
     await setDoc(doc(db, 'users/alice/painEntries/p1'), validPain());
-    await assertFails(deleteDoc(doc(db, 'users/alice/painEntries/p1')));
+    await assertSucceeds(deleteDoc(doc(db, 'users/alice/painEntries/p1')));
   });
+  it("another user cannot delete someone else's entry", async () => {
+    const alice = env.authenticatedContext('alice').firestore();
+    const bob = env.authenticatedContext('bob').firestore();
+    await setDoc(doc(alice, 'users/alice/painEntries/p1'), validPain());
+    await assertFails(deleteDoc(doc(bob, 'users/alice/painEntries/p1')));
+  });
+});
+
+describe('owner-only delete on every entry collection', () => {
+  const entries = {
+    painEntries: validPain,
+    symptomLogs: () => ({ timestamp: Timestamp.now(), symptoms: { headache: 3 } }),
+    checkIns: () => ({ timestamp: Timestamp.now(), period: 'AM', dateLocal: '2026-04-11', overallFeel: 6, mood: 5 }),
+    activities: () => ({ timestamp: Timestamp.now(), activityType: 'walking', effectOnSymptoms: 'helped' }),
+  };
+  for (const [name, valid] of Object.entries(entries)) {
+    it(`${name}: owner can delete, others and signed-out users cannot, nobody can update`, async () => {
+      const alice = env.authenticatedContext('alice').firestore();
+      const bob = env.authenticatedContext('bob').firestore();
+      const anon = env.unauthenticatedContext().firestore();
+      const p = `users/alice/${name}/e1`;
+      await assertSucceeds(setDoc(doc(alice, p), valid()));
+      await assertFails(updateDoc(doc(alice, p), { timestamp: Timestamp.now() }));
+      await assertFails(deleteDoc(doc(bob, p)));
+      await assertFails(deleteDoc(doc(anon, p)));
+      await assertSucceeds(deleteDoc(doc(alice, p)));
+    });
+  }
 });
 
 describe('check-ins idempotent ID denies double-create', () => {
@@ -172,11 +200,16 @@ describe('every entry collection', () => {
         const anon = env.unauthenticatedContext().firestore();
         await assertFails(getDoc(doc(anon, path)));
       });
-      it('nobody can update or delete an entry', async () => {
+      it('nobody can update an entry, and only the owner can delete it', async () => {
         const db = env.authenticatedContext('alice').firestore();
+        const bob = env.authenticatedContext('bob').firestore();
+        const anon = env.unauthenticatedContext().firestore();
         await setDoc(doc(db, path), valid());
         await assertFails(updateDoc(doc(db, path), { timestamp: Timestamp.now() }));
-        await assertFails(deleteDoc(doc(db, path)));
+        await assertFails(updateDoc(doc(bob, path), { timestamp: Timestamp.now() }));
+        await assertFails(deleteDoc(doc(bob, path)));
+        await assertFails(deleteDoc(doc(anon, path)));
+        await assertSucceeds(deleteDoc(doc(db, path)));
       });
     });
   }

@@ -17,6 +17,37 @@ class EntriesRepository {
   CollectionReference<Map<String, dynamic>> _checkIns(String uid) => _fs.collection('users/$uid/checkIns');
   CollectionReference<Map<String, dynamic>> _activities(String uid)=> _fs.collection('users/$uid/activities');
 
+  /// Every subcollection under `users/{uid}` that holds the user's entries.
+  /// Firestore does not delete these when the parent profile doc is deleted,
+  /// so [deleteAllForUser] must clear each one explicitly.
+  static const List<String> userSubcollections = [
+    'painEntries', 'symptomLogs', 'checkIns', 'activities',
+  ];
+
+  /// Firestore allows at most 500 writes per batch.
+  static const int maxBatchSize = 500;
+
+  /// Permanently deletes every entry the user has written, in batches of at
+  /// most [maxBatchSize], paging until each subcollection is empty.
+  Future<Result<void, Failure>> deleteAllForUser(String uid) async {
+    try {
+      for (final name in userSubcollections) {
+        final col = _fs.collection('users/$uid/$name');
+        while (true) {
+          final page = await col.limit(maxBatchSize).get();
+          if (page.docs.isEmpty) break;
+          final batch = _fs.batch();
+          for (final d in page.docs) {
+            batch.delete(d.reference);
+          }
+          await batch.commit();
+          if (page.docs.length < maxBatchSize) break;
+        }
+      }
+      return const Ok(null);
+    } on FirebaseException catch (ex) { return Err(_map(ex)); }
+  }
+
   Future<Result<String, Failure>> addPain(String uid, PainEntry e) async {
     try {
       final doc = await _pain(uid).add(e.toJson());
