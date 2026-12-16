@@ -48,6 +48,12 @@ void main() {
       expect(dayOfRecovery(DateTime(2026, 3, 1), now: DateTime(2026, 3, 10)), 10);
       expect(dayOfRecovery(DateTime(2026, 10, 30), now: DateTime(2026, 11, 2, 23)), 4);
     });
+    test('reads a UTC injury instant as its local calendar day', () {
+      // The picker's local midnight comes back from Firestore as UTC. West of
+      // UTC a late-evening local time is already the next day in UTC.
+      expect(dayOfRecovery(DateTime(2026, 4, 1).toUtc(), now: DateTime(2026, 4, 1, 9)), 1);
+      expect(dayOfRecovery(DateTime(2026, 4, 1, 22).toUtc(), now: DateTime(2026, 4, 2, 9)), 2);
+    });
     test('ignores the time of the injury date', () {
       expect(dayOfRecovery(DateTime(2026, 4, 1, 22), now: DateTime(2026, 4, 2, 1)), 2);
     });

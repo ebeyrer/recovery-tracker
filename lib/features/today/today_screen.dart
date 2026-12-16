@@ -147,7 +147,7 @@ class _RecoveryBanner extends StatelessWidget {
             style: const TextStyle(color: Colors.white),
           )),
           const SizedBox(height: 2),
-          Text('Since ${DateFormat.yMMMd().format(state.profile.injuryStartDate)}', style: TextStyle(color: onHero)),
+          Text('Since ${DateFormat.yMMMd().format(state.profile.injuryStartDate.toLocal())}', style: TextStyle(color: onHero)),
         ])),
         const SizedBox(width: 8),
         Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

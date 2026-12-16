@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recovery_tracker/features/insights/weekly_insights.dart';
 import 'package:recovery_tracker/features/insights/widgets/insight_widgets.dart';
@@ -25,9 +26,15 @@ void main() {
       expect(avgs, [8, 6, null, 3]);
     });
 
-    test('accepts UTC timestamps as stored in Firestore', () {
-      final t = DateTime(2026, 6, 5, 12);
-      expect(dailyPainAverages([p(t.toUtc(), 5)], days: 1, now: t), [5]);
+    test('a late-evening entry read back from Firestore stays on its local day', () {
+      // 23:30 local is the next day in UTC anywhere west of Greenwich; CI also
+      // runs this under America/New_York.
+      final t = DateTime(2026, 6, 5, 23, 30);
+      final back = PainEntry.fromJson({
+        'timestamp': Timestamp.fromDate(t), 'score': 5, 'locations': ['neck'], 'quality': 'dull',
+      });
+      expect(back.timestamp.isUtc, isTrue);
+      expect(dailyPainAverages([back], days: 2, now: DateTime(2026, 6, 6, 9)), [5, null]);
     });
   });
 
@@ -45,6 +52,8 @@ void main() {
     grid[SymptomName.nausea] = [0, 7, 0];
     expect(describeSymptomHeatmap(grid, 3),
       'Symptom heatmap, last 3 days. Headache: 2 days, worst 5 out of 10. Nausea: 1 day, worst 7 out of 10.');
+    expect(heatmapCellLabel(SymptomName.brainFog, 'Dec 3', 0), 'Brain fog, Dec 3: none');
+    expect(heatmapCellLabel(SymptomName.brainFog, 'Dec 3', 6), 'Brain fog, Dec 3: 6 out of 10');
     expect(describeSymptomHeatmap({SymptomName.fatigue: [0, 0]}, 2),
       'Symptom heatmap, last 2 days. No symptoms logged.');
   });
@@ -68,6 +77,8 @@ void main() {
         'Scatter plot of hours slept against same-day pain, 3 days. '
         'The trend line shows pain about 1.0 points lower for each extra hour of sleep.');
       expect(describeSleepPainScatter([(5, 4), (6, 4), (7, 4)]), endsWith('The trend line is flat.'));
+      expect(describeSleepPainScatter([(7, 2), (7, 5), (7, 8)]),
+        endsWith("The trend can't be calculated: every day has the same hours of sleep."));
     });
 
     test('describeActivityImpact agrees with the rounded label', () {

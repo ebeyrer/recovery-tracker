@@ -266,7 +266,9 @@ double? sleepPainSlope(List<(double, double)> points) {
 String describeSleepPainScatter(List<(double, double)> points) {
   final base = 'Scatter plot of hours slept against same-day pain, ${points.length} days.';
   final slope = sleepPainSlope(points);
-  if (slope == null || slope.abs() < 0.05) return '$base The trend line is flat.';
+  // No spread in hours slept means no evidence either way, not a flat trend.
+  if (slope == null) return '$base The trend can\'t be calculated: every day has the same hours of sleep.';
+  if (slope.abs() < 0.05) return '$base The trend line is flat.';
   return '$base The trend line shows pain about ${slope.abs().toStringAsFixed(1)} points '
       '${slope < 0 ? 'lower' : 'higher'} for each extra hour of sleep.';
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -70,7 +71,7 @@ Widget _logActivity() => Scaffold(body: BlocProvider(
 Widget _trendCharts() => Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(children: [
   PainTrendChart(entries: demo.pain, days: 30),
   SleepMoodChart(checkIns: demo.checkIns, days: 30),
-  SymptomHeatmap(logs: demo.symptoms, days: 14),
+  SymptomHeatmap(logs: demo.symptoms, days: 30),
   TriggersChart(activities: demo.activities),
 ])));
 
@@ -120,7 +121,7 @@ void main() {
   });
 
   group('text contrast', () {
-    for (final name in ['Today', 'Insights', 'Log activity']) {
+    for (final name in ['Today', 'Insights', 'Log activity', 'Trend charts']) {
       testWidgets(name, (tester) async {
         final handle = tester.ensureSemantics();
         await _pump(tester, screens[name]!());
@@ -176,8 +177,19 @@ void main() {
       await _pump(tester, _trendCharts());
       expect(find.bySemanticsLabel(RegExp(r'^Pain trend chart, last 30 days\. Logged on')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Sleep quality and mood chart')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp(r'^Symptom heatmap, last 14 days\. \w')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Symptom heatmap, last 30 days\. \w')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'worsened symptoms \d+ times?$')), findsWidgets);
+      // The heatmap keeps one readable node per day and stays scrollable.
+      expect(find.bySemanticsLabel(RegExp(r'^Headache, \w+ \d+: (none|\d+ out of 10)$')), findsNWidgets(30));
+      bool scrolls(SemanticsNode n) {
+        final d = n.getSemanticsData();
+        if (d.hasAction(SemanticsAction.scrollLeft) || d.hasAction(SemanticsAction.scrollRight)) return true;
+        var found = false;
+        n.visitChildren((c) { found = found || scrolls(c); return !found; });
+        return found;
+      }
+      expect(scrolls(tester.getSemantics(find.byType(SymptomHeatmap))), isTrue,
+        reason: 'the heatmap must stay horizontally scrollable for screen readers');
       handle.dispose();
     });
   });

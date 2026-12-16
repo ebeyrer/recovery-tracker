@@ -10,6 +10,8 @@ abstract final class AppColors {
   static const sleepSoft = Color(0xFFEDE7FF);
   // Foreground colors are dark enough for WCAG AA on white and on their soft
   // backgrounds: 4.5:1 where they color text, 3:1 for icons and chart lines.
+  /// Icons and chart lines only: 4.2:1 on [moodSoft] is below the 4.5:1 that
+  /// text needs.
   static const mood = Color(0xFFB35C00);
   static const moodSoft = Color(0xFFFFF3BF);
   static const good = Color(0xFF237A35);

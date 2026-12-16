@@ -26,6 +26,20 @@ class CheckIn with _$CheckIn {
 
   factory CheckIn.fromJson(Map<String, dynamic> json) => _$CheckInFromJson(json);
 
+  /// The calendar day this check-in belongs to. [dateLocal] is recorded on
+  /// the device when the check-in is made and is what the doc id uses, so it
+  /// is authoritative: re-deriving the day from [timestamp] in the device's
+  /// current zone would move old check-ins after travel. Falls back to the
+  /// timestamp only if [dateLocal] is malformed.
+  DateTime get day {
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(dateLocal);
+    if (m == null) {
+      final l = timestamp.toLocal();
+      return DateTime(l.year, l.month, l.day);
+    }
+    return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  }
+
   static String buildDocId(String dateLocal, CheckInPeriod period) =>
       '$dateLocal-${period.wire}';
 }

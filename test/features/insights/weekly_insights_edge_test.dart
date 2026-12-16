@@ -77,6 +77,21 @@ void main() {
     });
   });
 
+  test('check-ins are bucketed by their recorded dateLocal', () {
+    final now = DateTime(2026, 6, 20, 20);
+    // Timestamp says 18 June here, but the check-in was recorded as the 19th
+    // (e.g. made while travelling in another zone).
+    final ci = CheckIn(timestamp: DateTime(2026, 6, 18, 23), period: CheckInPeriod.am,
+      dateLocal: '2026-06-19', overallFeel: 5, sleepHours: 6.5, mood: 7);
+    final i = compute(now, checkIns: [ci]);
+    expect(i.days.firstWhere((d) => d.day == DateTime(2026, 6, 19)).sleepHours, 6.5);
+    expect(i.days.firstWhere((d) => d.day == DateTime(2026, 6, 18)).sleepHours, isNull);
+    // A check-in recorded for the day before the week starts is not counted.
+    final early = CheckIn(timestamp: DateTime(2026, 6, 14, 8), period: CheckInPeriod.am,
+      dateLocal: '2026-06-13', overallFeel: 5, mood: 5);
+    expect(compute(now, checkIns: [early]).checkInsDone, 0);
+  });
+
   test('hasEnoughData needs pain on at least 3 of the 14 days', () {
     final now = DateTime(2026, 6, 20, 20);
     expect(compute(now, pain: [for (int d = 0; d < 2; d++) painAt(DateTime(2026, 6, 20 - d, 12), 3)]).hasEnoughData,

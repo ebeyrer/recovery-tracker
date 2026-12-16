@@ -128,7 +128,7 @@ WeeklyInsights computeWeeklyInsights({
   final sleepByDay = <DateTime, double>{};
   final moodByDay = <DateTime, List<int>>{};
   for (final c in checkIns) {
-    final d = dateOnly(c.timestamp);
+    final d = c.day;
     if (c.period == CheckInPeriod.am && c.sleepHours != null) sleepByDay[d] = c.sleepHours!;
     moodByDay.putIfAbsent(d, () => []).add(c.mood);
   }
@@ -148,7 +148,7 @@ WeeklyInsights computeWeeklyInsights({
 
   final weekStart = addDays(today, -6);
   final checkInsDone = checkIns
-      .where((c) => !dateOnly(c.timestamp).isBefore(weekStart) && !dateOnly(c.timestamp).isAfter(today))
+      .where((c) => !c.day.isBefore(weekStart) && !c.day.isAfter(today))
       .map((c) => '${c.dateLocal}-${c.period.wire}').toSet().length;
 
   // Sleep vs same-day pain across the window.

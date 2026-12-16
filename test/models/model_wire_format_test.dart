@@ -67,6 +67,21 @@ void main() {
       expect(json.containsKey('id'), isFalse);
     });
 
+    test('day comes from the persisted dateLocal, not the timestamp', () {
+      // Logged late on 10 April in Tokyo; read on a device now in New York.
+      final ci = CheckIn(timestamp: DateTime.utc(2026, 4, 10, 14, 30), period: CheckInPeriod.pm,
+        dateLocal: '2026-04-10', overallFeel: 5, mood: 5);
+      expect(ci.day, DateTime(2026, 4, 10));
+      expect(CheckIn(timestamp: DateTime.utc(2026, 4, 11, 23), period: CheckInPeriod.am,
+        dateLocal: '2026-04-12', overallFeel: 5, mood: 5).day, DateTime(2026, 4, 12));
+    });
+
+    test('day falls back to the local timestamp when dateLocal is malformed', () {
+      final t = DateTime(2026, 4, 10, 8);
+      expect(CheckIn(timestamp: t.toUtc(), period: CheckInPeriod.am, dateLocal: '10/04/2026',
+        overallFeel: 5, mood: 5).day, DateTime(2026, 4, 10));
+    });
+
     test('doc id matches the slot used for de-duplication', () {
       final ci = CheckIn(timestamp: DateTime.utc(2026), period: CheckInPeriod.am, dateLocal: '2026-01-01',
         overallFeel: 5, mood: 5);
@@ -87,12 +102,47 @@ void main() {
     expect(json['effectOnSymptoms'], 'helped');
   });
 
-  test('every enum value parses back from its own wire string', () {
-    for (final v in PainLocation.values) { expect(PainLocation.fromWire(v.wire), v); }
-    for (final v in PainQuality.values) { expect(PainQuality.fromWire(v.wire), v); }
-    for (final v in SymptomName.values) { expect(SymptomName.fromWire(v.wire), v); }
-    for (final v in ActivityType.values) { expect(ActivityType.fromWire(v.wire), v); }
-    for (final v in CheckInPeriod.values) { expect(CheckInPeriod.fromWire(v.wire), v); }
-    for (final v in EffectOnSymptoms.values) { expect(EffectOnSymptoms.fromWire(v.wire), v); }
+  // Explicit fixtures: a round trip alone would pass if writing and parsing
+  // changed together, which would orphan every stored document.
+  group('persisted wire strings', () {
+    void check<T extends Enum>(Map<T, String> fixture, List<T> values, String Function(T) wire, T Function(String) parse) {
+      expect(fixture.keys.toSet(), values.toSet(), reason: 'fixture must cover every value');
+      fixture.forEach((v, s) {
+        expect(wire(v), s);
+        expect(parse(s), v);
+      });
+    }
+
+    test('PainLocation', () => check({
+      PainLocation.neck: 'neck', PainLocation.shoulderLeft: 'shoulder_left',
+      PainLocation.shoulderRight: 'shoulder_right', PainLocation.upperBack: 'upper_back',
+      PainLocation.head: 'head', PainLocation.other: 'other',
+    }, PainLocation.values, (v) => v.wire, PainLocation.fromWire));
+
+    test('PainQuality', () => check({
+      PainQuality.sharp: 'sharp', PainQuality.dull: 'dull', PainQuality.throbbing: 'throbbing',
+      PainQuality.tight: 'tight', PainQuality.burning: 'burning', PainQuality.other: 'other',
+    }, PainQuality.values, (v) => v.wire, PainQuality.fromWire));
+
+    test('SymptomName', () => check({
+      SymptomName.headache: 'headache', SymptomName.dizziness: 'dizziness', SymptomName.nausea: 'nausea',
+      SymptomName.lightSensitivity: 'light_sensitivity', SymptomName.soundSensitivity: 'sound_sensitivity',
+      SymptomName.brainFog: 'brain_fog', SymptomName.memoryIssues: 'memory_issues',
+      SymptomName.irritability: 'irritability', SymptomName.fatigue: 'fatigue',
+      SymptomName.sleepDisturbance: 'sleep_disturbance', SymptomName.blurredVision: 'blurred_vision',
+    }, SymptomName.values, (v) => v.wire, SymptomName.fromWire));
+
+    test('ActivityType', () => check({
+      ActivityType.screenTime: 'screen_time', ActivityType.driving: 'driving', ActivityType.reading: 'reading',
+      ActivityType.exercise: 'exercise', ActivityType.walking: 'walking', ActivityType.social: 'social',
+      ActivityType.sleep: 'sleep', ActivityType.ptExercises: 'pt_exercises', ActivityType.other: 'other',
+    }, ActivityType.values, (v) => v.wire, ActivityType.fromWire));
+
+    test('CheckInPeriod', () => check({CheckInPeriod.am: 'AM', CheckInPeriod.pm: 'PM'},
+      CheckInPeriod.values, (v) => v.wire, CheckInPeriod.fromWire));
+
+    test('EffectOnSymptoms', () => check({
+      EffectOnSymptoms.helped: 'helped', EffectOnSymptoms.neutral: 'neutral', EffectOnSymptoms.worsened: 'worsened',
+    }, EffectOnSymptoms.values, (v) => v.wire, EffectOnSymptoms.fromWire));
   });
 }

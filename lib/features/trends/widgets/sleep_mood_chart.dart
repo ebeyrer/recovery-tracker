@@ -21,7 +21,7 @@ class SleepMoodChart extends StatelessWidget {
     final sleepByDay = List<double?>.filled(days, null);
     final moodByDay = List<int?>.filled(days, null);
     for (final c in checkIns) {
-      final idx = daysBetween(startDay, c.timestamp);
+      final idx = daysBetween(startDay, c.day);
       if (idx < 0 || idx >= days) continue;
       if (c.period == CheckInPeriod.am && c.sleepQuality != null) {
         sleepByDay[idx] = c.sleepQuality!.toDouble();
