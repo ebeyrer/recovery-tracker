@@ -56,7 +56,7 @@ The rules also validate the shape of each entry, so a modified client cannot wri
 
 ## Run it
 
-Requirements: Flutter 3.22, Xcode, and a Firebase project with Apple sign-in enabled.
+Requirements: Flutter 3.50 (stable), Xcode 27 or newer, iOS 15 or newer, and a Firebase project with Apple sign-in enabled.
 
 ```bash
 flutter pub get

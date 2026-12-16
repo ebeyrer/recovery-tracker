@@ -1,5 +1,6 @@
-import 'dart:ui' show SemanticsAction, SemanticsFlag;
+import 'dart:ui' show SemanticsAction;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:recovery_tracker/widgets/severity_slider.dart';
@@ -30,7 +31,7 @@ void main() {
     expect(data.label, 'Pain score. 0 is None, 10 is Worst');
     expect(data.value, '4 out of 10');
     expect(data.value, isNot(contains('%')));
-    expect(data.hasFlag(SemanticsFlag.isSlider), isTrue);
+    expect(data.flagsCollection.isSlider, isTrue);
     expect(data.hasAction(SemanticsAction.increase), isTrue);
     expect(data.hasAction(SemanticsAction.decrease), isTrue);
     handle.dispose();

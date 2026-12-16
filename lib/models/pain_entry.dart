@@ -8,7 +8,7 @@ part 'pain_entry.freezed.dart';
 part 'pain_entry.g.dart';
 
 @freezed
-class PainEntry with _$PainEntry {
+abstract class PainEntry with _$PainEntry {
   const factory PainEntry({
     @JsonKey(includeFromJson: false, includeToJson: false) @Default('') String id,
     @TimestampConverterRequired() required DateTime timestamp,

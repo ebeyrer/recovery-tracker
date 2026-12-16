@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../core/dates.dart';
@@ -54,7 +55,7 @@ class PainTrendChart extends StatelessWidget {
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(show: true, gradient: LinearGradient(
               begin: Alignment.topCenter, end: Alignment.bottomCenter,
-              colors: [AppColors.pain.withOpacity(0.25), AppColors.pain.withOpacity(0.0)],
+              colors: [AppColors.pain.withValues(alpha: 0.25), AppColors.pain.withValues(alpha: 0.0)],
             )),
           ),
         ],

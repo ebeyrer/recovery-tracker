@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -88,11 +89,12 @@ class _ShellState extends State<_Shell> {
   int _index = 0;
 
   void _openSheet(BuildContext context, Widget Function(BuildContext) builder) {
+    final today = context.read<TodayBloc>();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: builder,
-    ).whenComplete(() => context.read<TodayBloc>().add(const TodayRefresh()));
+    ).whenComplete(() => today.add(const TodayRefresh()));
   }
 
   void _openSettings(BuildContext context) {

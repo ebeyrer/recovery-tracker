@@ -8,7 +8,7 @@ part 'check_in.freezed.dart';
 part 'check_in.g.dart';
 
 @freezed
-class CheckIn with _$CheckIn {
+abstract class CheckIn with _$CheckIn {
   const CheckIn._();
   const factory CheckIn({
     @JsonKey(includeFromJson: false, includeToJson: false) @Default('') String id,

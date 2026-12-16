@@ -8,7 +8,7 @@ part 'activity_entry.freezed.dart';
 part 'activity_entry.g.dart';
 
 @freezed
-class ActivityEntry with _$ActivityEntry {
+abstract class ActivityEntry with _$ActivityEntry {
   const factory ActivityEntry({
     @JsonKey(includeFromJson: false, includeToJson: false) @Default('') String id,
     @TimestampConverterRequired() required DateTime timestamp,

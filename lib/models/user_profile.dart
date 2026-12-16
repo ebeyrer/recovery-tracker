@@ -7,7 +7,7 @@ part 'user_profile.freezed.dart';
 part 'user_profile.g.dart';
 
 @freezed
-class UserProfile with _$UserProfile {
+abstract class UserProfile with _$UserProfile {
   const factory UserProfile({
     @JsonKey(includeFromJson: false, includeToJson: false) @Default('') String uid,
     required String displayName,

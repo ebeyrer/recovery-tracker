@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -143,7 +144,7 @@ class _HeroSummary extends StatelessWidget {
         icon = Icons.trending_flat_rounded;
       }
     }
-    final onHero = Colors.white.withOpacity(0.85);
+    final onHero = Colors.white.withValues(alpha: 0.85);
     return Container(
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
@@ -156,13 +157,13 @@ class _HeroSummary extends StatelessWidget {
             style: TextStyle(color: onHero, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.1))),
           const SizedBox(width: 8),
           Flexible(child: Pill(label: 'On-device', icon: Icons.lock_rounded,
-            background: Colors.white.withOpacity(0.16), foreground: Colors.white)),
+            background: Colors.white.withValues(alpha: 0.16), foreground: Colors.white)),
         ]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Container(
             width: 48, height: 48,
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.16), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: Colors.white, size: 28),
           ),
           const SizedBox(width: 14),

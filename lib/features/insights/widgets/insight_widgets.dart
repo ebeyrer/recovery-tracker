@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -188,7 +189,7 @@ class PainSleepChart extends StatelessWidget {
           ),
           rangeAnnotations: RangeAnnotations(verticalRangeAnnotations: [
             VerticalRangeAnnotation(x1: 6.5, x2: (days.length - 1).toDouble(),
-              color: AppColors.seed.withOpacity(0.05)),
+              color: AppColors.seed.withValues(alpha: 0.05)),
           ]),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(), rightTitles: const AxisTitles(),
@@ -218,7 +219,7 @@ class PainSleepChart extends StatelessWidget {
                 radius: 3, color: Colors.white, strokeColor: AppColors.pain, strokeWidth: 2)),
               belowBarData: BarAreaData(show: true, gradient: LinearGradient(
                 begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                colors: [AppColors.pain.withOpacity(0.22), AppColors.pain.withOpacity(0.0)],
+                colors: [AppColors.pain.withValues(alpha: 0.22), AppColors.pain.withValues(alpha: 0.0)],
               )),
             ),
           ],
@@ -317,7 +318,7 @@ class SleepPainScatter extends StatelessWidget {
           lineTouchData: const LineTouchData(enabled: false),
           lineBarsData: [LineChartBarData(
             spots: [FlSpot(minX, fit(minX)), FlSpot(maxX, fit(maxX))],
-            color: AppColors.sleep.withOpacity(0.5), barWidth: 2, dashArray: const [4, 4],
+            color: AppColors.sleep.withValues(alpha: 0.5), barWidth: 2, dashArray: const [4, 4],
             dotData: const FlDotData(show: false),
           )],
         ), duration: Duration.zero),
@@ -333,7 +334,7 @@ class SleepPainScatter extends StatelessWidget {
           titlesData: titles(labelStyle),
           scatterSpots: [
             for (final p in points) ScatterSpot(p.$1, p.$2, dotPainter: FlDotCirclePainter(
-              radius: 6, color: AppColors.pain.withOpacity(0.75), strokeColor: Colors.white, strokeWidth: 1.5)),
+              radius: 6, color: AppColors.pain.withValues(alpha: 0.75), strokeColor: Colors.white, strokeWidth: 1.5)),
           ],
         )),
       ]),
@@ -411,7 +412,7 @@ class ActivityImpactList extends StatelessWidget {
               Positioned(
                 left: left, top: 3, bottom: 3,
                 child: Container(width: dir == 0 ? 3 : w.clamp(3, half), decoration: BoxDecoration(
-                  color: color.withOpacity(0.85), borderRadius: BorderRadius.circular(6))),
+                  color: color.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(6))),
               ),
             ]));
           })),

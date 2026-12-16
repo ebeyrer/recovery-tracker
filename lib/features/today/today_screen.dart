@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -121,7 +122,7 @@ class _RecoveryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onHero = Colors.white.withOpacity(0.85);
+    final onHero = Colors.white.withValues(alpha: 0.85);
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
       decoration: BoxDecoration(
@@ -172,9 +173,9 @@ class _CheckChip extends StatelessWidget {
     child: Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: done ? Colors.white : Colors.white.withOpacity(0.14),
+      color: done ? Colors.white : Colors.white.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: Colors.white.withOpacity(0.5)),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
     ),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,

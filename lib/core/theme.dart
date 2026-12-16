@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Semantic colors shared by charts and summary tiles, so pain, sleep and
@@ -60,7 +61,7 @@ ThemeData buildTheme() {
       titleTextStyle: sized((t) => t.titleLarge)?.copyWith(
         fontWeight: FontWeight.w700, color: scheme.onSurface, letterSpacing: -0.2),
     ),
-    cardTheme: const CardTheme(
+    cardTheme: const CardThemeData(
       elevation: 0,
       margin: EdgeInsets.zero,
       color: Colors.white,
@@ -81,7 +82,7 @@ ThemeData buildTheme() {
         color: s.contains(WidgetState.selected) ? scheme.onSurface : scheme.onSurfaceVariant,
       )),
     ),
-    tabBarTheme: TabBarTheme(
+    tabBarTheme: TabBarThemeData(
       labelStyle: sized((t) => t.titleSmall)?.copyWith(fontWeight: FontWeight.w700),
       unselectedLabelStyle: sized((t) => t.titleSmall)?.copyWith(fontWeight: FontWeight.w500),
       dividerColor: AppColors.outline,

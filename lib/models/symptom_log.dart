@@ -8,7 +8,7 @@ part 'symptom_log.freezed.dart';
 part 'symptom_log.g.dart';
 
 @freezed
-class SymptomLog with _$SymptomLog {
+abstract class SymptomLog with _$SymptomLog {
   const factory SymptomLog({
     @JsonKey(includeFromJson: false, includeToJson: false) @Default('') String id,
     @TimestampConverterRequired() required DateTime timestamp,
