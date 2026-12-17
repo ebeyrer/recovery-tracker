@@ -37,7 +37,7 @@ class RealNotificationsPort implements NotificationsPort {
         requestSoundPermission: false,
       ),
     );
-    await _plugin.initialize(init);
+    await _plugin.initialize(settings: init);
     _initialized = true;
   }
 
@@ -52,11 +52,16 @@ class RealNotificationsPort implements NotificationsPort {
   Future<void> schedule(ScheduledNotification n) async {
     await _ensureInit();
     final tzTime = tz.TZDateTime.from(n.localTime, tz.local);
+    // Since flutter_local_notifications 18, iOS always reads the date as an
+    // absolute time (the old `absoluteTime` interpretation), so that argument
+    // no longer exists.
     await _plugin.zonedSchedule(
-      n.id, n.title, n.body, tzTime,
-      const NotificationDetails(iOS: DarwinNotificationDetails()),
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      scheduledDate: tzTime,
+      notificationDetails: const NotificationDetails(iOS: DarwinNotificationDetails()),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       payload: n.payload,
     );
   }
@@ -64,7 +69,7 @@ class RealNotificationsPort implements NotificationsPort {
   @override
   Future<void> cancel(int id) async {
     await _ensureInit();
-    await _plugin.cancel(id);
+    await _plugin.cancel(id: id);
   }
 
   @override

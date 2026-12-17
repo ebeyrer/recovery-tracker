@@ -32,3 +32,13 @@ analyzer:
     # freezed puts @JsonKey on factory constructor parameters. This is the
     # documented pattern, so this warning is a false positive here.
     invalid_annotation_target: ignore
+  # Flutter 3.47 deprecated package:flutter/material.dart in favour of the
+  # material_ui package. The app keeps the old import for now (each import
+  # line has `// ignore: deprecated_member_use`): fl_chart and printing still
+  # use flutter/material, and material_ui is a separate copy of the library,
+  # so mixing the two would split Theme lookups between app and packages.
+  # Migrate once those packages move to material_ui.
+  exclude:
+    - build/**
+    - ios/**
+    - web/**
